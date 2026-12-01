@@ -298,8 +298,8 @@ function renderHome() {
           </div>
         </fieldset>
         <label class="custom-size-label" for="custom-size">Numero di domande</label>
-        <input id="custom-size" name="custom-size" type="number" min="1" max="${LESSON_SIZE}" value="${LESSON_SIZE}" inputmode="numeric">
-        <p id="custom-size-help" class="custom-help">Da 1 a ${LESSON_SIZE} domande.</p>
+        <input id="custom-size" name="custom-size" type="number" min="1" max="${COUNTRIES.length}" value="${LESSON_SIZE}" inputmode="numeric">
+        <p id="custom-size-help" class="custom-help">Da 1 a ${COUNTRIES.length} domande.</p>
         <div class="custom-actions">
           <button class="btn btn-primary" type="submit" data-testid="custom-start">Inizia il quiz</button>
           <button class="btn btn-ghost" type="button" data-action="toggle-custom">Chiudi</button>
@@ -347,7 +347,7 @@ function startSession(mode = "misto", poolIds = null, size = LESSON_SIZE) {
 function updateCustomSizeLimit() {
   const selected = new Set([...screens.home.querySelectorAll('[name="custom-continent"]:checked')].map((input) => input.value));
   const available = COUNTRIES.filter((country) => selected.has(country.continent)).length;
-  const maximum = Math.min(LESSON_SIZE, available);
+  const maximum = available;
   const input = $("#custom-size");
   input.max = String(Math.max(1, maximum));
   input.disabled = maximum === 0;
@@ -815,7 +815,7 @@ document.addEventListener("submit", (event) => {
     }
     const kind = new FormData(event.target).get("custom-kind");
     const mode = kind === "entrambi" ? "personalizzato" : kind;
-    const size = Math.min(Number($("#custom-size").value) || 1, pool.length, LESSON_SIZE);
+    const size = Math.min(Number($("#custom-size").value) || 1, pool.length);
     startSession(mode, pool.map((country) => country.id), size);
     return;
   }

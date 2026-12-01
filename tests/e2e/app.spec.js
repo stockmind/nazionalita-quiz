@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { COUNTRY_BY_ID } from "../../js/data.js";
+import { COUNTRIES, COUNTRY_BY_ID } from "../../js/data.js";
 import { EXERCISE_BY_ID } from "../../js/engine.js";
 
 async function openApp(page) {
@@ -141,6 +141,8 @@ test("le tre modalità partono con la domanda giusta", async ({ page }) => {
 test("il quiz su misura rispetta aree, quantità e argomento scelti", async ({ page }) => {
   await openApp(page);
   await page.getByRole("button", { name: /Su misura/i }).click();
+  await expect(page.locator("#custom-size")).toHaveValue("10");
+  await expect(page.locator("#custom-size")).toHaveAttribute("max", String(COUNTRIES.length));
   for (const continent of ["Europa", "America", "Asia", "Africa"]) {
     await page.getByLabel(continent).uncheck();
   }
@@ -161,6 +163,22 @@ test("il quiz su misura rispetta aree, quantità e argomento scelti", async ({ p
 
   expect(new Set(countryIds).size).toBe(3);
   await expect(page.getByTestId("score")).toContainText("3 su 3");
+});
+
+test("il quiz su misura permette più di dieci domande", async ({ page }) => {
+  await openApp(page);
+  await page.getByRole("button", { name: /Su misura/i }).click();
+  for (const continent of ["Europa", "America", "Africa", "Oceania"]) {
+    await page.getByLabel(continent).uncheck();
+  }
+  const asiaCountries = COUNTRIES.filter((country) => country.continent === "Asia").length;
+  expect(asiaCountries).toBeGreaterThan(11);
+  await page.locator("#custom-size").fill("11");
+  await page.getByTestId("custom-start").click();
+
+  await expect(page.locator(".question")).toContainText("1/11");
+  await page.getByRole("button", { name: "Esci dalla lezione" }).click();
+  await expect(page.locator("#screen-home")).toBeVisible();
 });
 
 test("il pulsante di pronuncia legge la parola inglese", async ({ page }) => {

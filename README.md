@@ -8,7 +8,7 @@ Sito live: **https://quixin.netlify.app** · repository: **https://github.com/st
 - 5 tipi di esercizio: paese IT→EN, nazionalità IT→EN, paese EN→nazionalità, nazionalità EN→IT, abitanti EN.
 - Dopo ogni risposta la spiegazione mostra **paese** e **nazionalità** affiancati, con la traduzione italiana.
 - Se una risposta inglese è giusta ma scritta in minuscolo, il quiz ricorda gentilmente di usare la maiuscola.
-- Quiz su misura: scegli i continenti, da 1 a 10 domande e paesi, nazionalità o entrambi.
+- Quiz su misura: scegli i continenti, quante domande fare e paesi, nazionalità o entrambi (10 domande all'avvio).
 - Pronuncia con un pulsante 🔊 su ogni parola inglese (voce inglese di sistema, `en-GB` preferita; nessun file audio da scaricare).
 - Gamification: XP, 9 livelli, serie giornaliera, 3 vite a lezione, 9 trofei, ripasso dilazionato, suggerimenti, suoni e coriandoli.
 - Interfaccia Duolingo-style, mobile-first, accessibile e senza dipendenze runtime.
@@ -35,7 +35,7 @@ npm run test:e2e     # end-to-end: flusso completo, persistenza, mobile
 npm run test:all     # tutto
 ```
 
-I test unitari verificano anche l'integrità del dataset: campi obbligatori, id unici, traduzioni "insidiose" (Dutch, Swiss, Filipino, Ivorian…), forme plurali irregolari, lunghezza e semplicità dei consigli. Gli e2e (22, desktop + mobile) coprono home, risposta giusta/sbagliata, spiegazione paese/nazionalità, promemoria sulle maiuscole, quiz su misura, suggerimento, 10/10, reload con persistenza, modalità, risposta vuota, pronuncia, azzeramento, ripasso degli errori e overflow su mobile.
+I test unitari verificano anche l'integrità del dataset: campi obbligatori, id unici, traduzioni "insidiose" (Dutch, Swiss, Filipino, Ivorian…), forme plurali irregolari, lunghezza e semplicità dei consigli. Gli e2e (24, desktop + mobile) coprono home, risposta giusta/sbagliata, spiegazione paese/nazionalità, promemoria sulle maiuscole, quiz su misura anche oltre 10 domande, suggerimento, 10/10, reload con persistenza, modalità, risposta vuota, pronuncia, azzeramento, ripasso degli errori e overflow su mobile.
 
 ## Deploy su Netlify
 
@@ -79,7 +79,7 @@ AGENTS.md             contesto operativo per agenti che riprendono il progetto
 
 Il quiz tiene separate le tre cose: gli esercizi "Paese" chiedono il nome del posto, quelli "Nazionalità" chiedono la parola per chi viene da lì, "Abitanti" (dal livello 3) chiede il plurale. Dopo ogni risposta la spiegazione mostra sempre la coppia completa, così il bambino non confonde *Italy* con *Italian*.
 
-La modalità **Su misura** permette di scegliere uno o più continenti, da 1 a 10 domande (al massimo quante sono le aree selezionate) e se allenare paesi, nazionalità o entrambi. Le lezioni personalizzate non includono l'esercizio sugli abitanti.
+La modalità **Su misura** permette di scegliere uno o più continenti, il numero di domande (parte da 10 e può arrivare a tutti i paesi delle aree selezionate) e se allenare paesi, nazionalità o entrambi. Le lezioni personalizzate non includono l'esercizio sugli abitanti.
 
 ### Aggiungere un paese
 

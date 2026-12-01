@@ -140,7 +140,7 @@ Se cambi il feedback, mantieni la coppia e la nota: sono il requisito didattico 
 - **Streak**: giorni consecutivi in cui si conclude una lezione; si aggiorna in `finishLesson`.
 - **Padronanza**: scatola 0-5; corretta +1, sbagliata -1; scadenze 0, 1, 2, 4, 7, 15 giorni; `box >= 4` = padroneggiato.
 - **Selezione**: 10 paesi unici; peso 6 mai visti, 4 sbagliati, 2.5 scaduti, 1 padroneggiati. Esercizio scelto dal registro; "abitanti" è raro (15%) e solo dal livello 3.
-- **Quiz su misura**: filtra i paesi per continenti scelti e permette 1-10 domande su paesi, nazionalità o entrambi.
+- **Quiz su misura**: filtra per continenti scelti, parte da 10 domande e permette di estendere la lezione fino a tutti i paesi selezionati; contenuti: paesi, nazionalità o entrambi.
 - **Trofei**: definiti in `store.js` (`ACHIEVEMENTS`), sbloccati in `unlock()`.
 
 ## Storage
@@ -173,7 +173,7 @@ Chiave `nazioni-quest:v1`:
 ## Test
 
 - Unit (`tests/unit`): integrità dati, normalizzazione (`Perù` = `Peru`, `the French` = `French`, apostrofi/trattini), esercizi e sblocco, selezione pesata, XP/livelli, store, streak, trofei, localStorage corrotto.
-- E2E (`tests/e2e`): home, risposta giusta/sbagliata + spiegazione, promemoria maiuscole, quiz su misura, hint, 10/10 + persistenza al reload, modalità, risposta vuota, pronuncia (speechSynthesis stubbata), reset, ripasso errori, overflow mobile.
+- E2E (`tests/e2e`): home, risposta giusta/sbagliata + spiegazione, promemoria maiuscole, quiz su misura (continenti e oltre 10 domande), hint, 10/10 + persistenza al reload, modalità, risposta vuota, pronuncia (speechSynthesis stubbata), reset, ripasso errori, overflow mobile.
 - I test e2e girano contro `python3 -m http.server` avviato da Playwright; non serve un server già attivo.
 - Aggiungi un test per ogni comportamento nuovo; per i dati, estendi la tabella dei casi insidiosi invece di testare solo la lunghezza.
 
