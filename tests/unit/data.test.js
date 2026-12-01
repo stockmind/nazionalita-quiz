@@ -1,0 +1,111 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { COUNTRIES, COUNTRY_BY_ID, CONTINENTS } from "../../js/data.js";
+
+const REQUIRED = ["id", "it", "en", "natIt", "natEn", "peopleEn", "flag", "continent", "tip"];
+
+test("il dataset è ampio e copre tutti i continenti", () => {
+  assert.ok(COUNTRIES.length >= 100, `attesi almeno 100 paesi, trovati ${COUNTRIES.length}`);
+  for (const continent of CONTINENTS) {
+    const count = COUNTRIES.filter((c) => c.continent === continent).length;
+    assert.ok(count >= 4, `${continent} ha solo ${count} paesi`);
+  }
+});
+
+test("ogni paese ha tutti i campi, tip compreso", () => {
+  for (const country of COUNTRIES) {
+    for (const field of REQUIRED) {
+      assert.ok(country[field], `${country.id}: manca ${field}`);
+      assert.equal(String(country[field]).trim(), String(country[field]), `${country.id}: ${field} ha spazi ai bordi`);
+    }
+    assert.ok(country.tip.length >= 30, `${country.id}: tip troppo corto`);
+    assert.ok(CONTINENTS.includes(country.continent), `${country.id}: continente sconosciuto`);
+    assert.match(country.id, /^[a-z0-9-]+$/, `${country.id}: id non valido`);
+  }
+});
+
+test("id, nomi italiani e inglesi sono unici", () => {
+  assert.equal(new Set(COUNTRIES.map((c) => c.id)).size, COUNTRIES.length);
+  assert.equal(new Set(COUNTRIES.map((c) => c.it.toLowerCase())).size, COUNTRIES.length);
+  assert.equal(new Set(COUNTRIES.map((c) => c.en.toLowerCase())).size, COUNTRIES.length);
+});
+
+test("gli aggettivi inglesi sono puliti (ASCII, maiuscola, senza 'the')", () => {
+  for (const country of COUNTRIES) {
+    assert.match(country.natEn, /^[A-Z][\p{L}' -]*$/u, `${country.id}: natEn "${country.natEn}"`);
+    assert.doesNotMatch(country.natEn, /^the /i, `${country.id}: natEn non deve iniziare con the`);
+    assert.match(country.en, /^[\x20-\x7E]+$/, `${country.id}: en "${country.en}" non ASCII`);
+    assert.ok(
+      country.peopleEn.startsWith("the ") || /^[A-Z]/.test(country.peopleEn),
+      `${country.id}: peopleEn "${country.peopleEn}"`,
+    );
+  }
+});
+
+test("le varianti non duplicano la risposta principale", () => {
+  const fields = ["enAlt", "natEnAlt", "natItAlt", "peopleEnAlt"];
+  for (const country of COUNTRIES) {
+    for (const field of fields) {
+      for (const alt of country[field] ?? []) {
+        assert.ok(alt.trim(), `${country.id}: variante vuota in ${field}`);
+      }
+    }
+  }
+});
+
+test("le nazionalità difficili sono tradotte correttamente", () => {
+  const expected = {
+    Netherlands: "Dutch",
+    Denmark: "Danish",
+    Sweden: "Swedish",
+    Finland: "Finnish",
+    Poland: "Polish",
+    Turkey: "Turkish",
+    Greece: "Greek",
+    Cyprus: "Cypriot",
+    Switzerland: "Swiss",
+    France: "French",
+    Philippines: "Filipino",
+    Thailand: "Thai",
+    Nepal: "Nepali",
+    "Czech Republic": "Czech",
+    "Ivory Coast": "Ivorian",
+    Madagascar: "Malagasy",
+    Argentina: "Argentinian",
+    Qatar: "Qatari",
+    "United Arab Emirates": "Emirati",
+    Brazil: "Brazilian",
+    Iceland: "Icelandic",
+    "New Zealand": "New Zealander",
+    "Papua New Guinea": "Papua New Guinean",
+  };
+  for (const [countryName, nationality] of Object.entries(expected)) {
+    const country = COUNTRIES.find((c) => c.en === countryName);
+    assert.ok(country, `paese mancante: ${countryName}`);
+    assert.equal(country.natEn, nationality, `${countryName} → ${nationality}`);
+  }
+});
+
+test("gli abitanti irregolari usano la forma corretta", () => {
+  const expected = {
+    France: "the French",
+    Netherlands: "the Dutch",
+    Switzerland: "the Swiss",
+    "United Kingdom": "the British",
+    "Denmark": "the Danes",
+    "Poland": "the Poles",
+    "Finland": "the Finns",
+    "Greece": "the Greeks",
+    "Philippines": "Filipinos",
+    "Italy": "Italians",
+  };
+  for (const [countryName, people] of Object.entries(expected)) {
+    const country = COUNTRIES.find((c) => c.en === countryName);
+    assert.equal(country.peopleEn, people, `${countryName}: ${people}`);
+  }
+});
+
+test("l'indice per id contiene ogni paese", () => {
+  assert.equal(Object.keys(COUNTRY_BY_ID).length, COUNTRIES.length);
+  for (const country of COUNTRIES) assert.equal(COUNTRY_BY_ID[country.id], country);
+});

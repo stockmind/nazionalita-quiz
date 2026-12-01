@@ -1,0 +1,144 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { COUNTRIES, COUNTRY_BY_ID } from "../../js/data.js";
+import {
+  normalizeAnswer,
+  isCorrect,
+  makeHint,
+  exercisesFor,
+  buildSession,
+  checkQuestion,
+  levelInfo,
+  lessonXp,
+  xpForAnswer,
+  EXERCISES,
+  LEVELS,
+} from "../../js/engine.js";
+
+test("normalizza maiuscole, spazi, accenti e apostrofi", () => {
+  assert.equal(normalizeAnswer("  GeRmAnY  "), "germany");
+  assert.equal(normalizeAnswer("Perù"), "peru");
+  assert.equal(normalizeAnswer("Costa d'Avorio"), "costa d avorio");
+  assert.equal(normalizeAnswer("Costa d Avorio"), "costa d avorio");
+  assert.equal(normalizeAnswer("Côte d’Ivoire"), "cote d ivoire");
+  assert.equal(normalizeAnswer("the Netherlands"), "netherlands");
+  assert.equal(normalizeAnswer("Bosnia & Herzegovina"), "bosnia and herzegovina");
+  assert.equal(normalizeAnswer("Sri-Lanka"), "sri lanka");
+  assert.equal(normalizeAnswer("  "), "");
+  assert.equal(normalizeAnswer(null), "");
+});
+
+test("isCorrect accetta la risposta principale e le varianti", () => {
+  assert.equal(isCorrect(["German"], "german"), true);
+  assert.equal(isCorrect(["German"], "Germans"), false);
+  assert.equal(isCorrect(["Nepali", "Nepalese"], "NEPALESE"), true);
+  assert.equal(isCorrect(["Argentinian", "Argentine"], "argentine"), true);
+  assert.equal(isCorrect(["Peru"], "Perù"), true);
+  assert.equal(isCorrect(["the French"], "French"), true);
+  assert.equal(isCorrect(["the French"], "the french"), true);
+  assert.equal(isCorrect(["German"], ""), false);
+});
+
+test("il suggerimento rivela solo iniziale e lunghezza", () => {
+  assert.equal(makeHint("German"), "Inizia con “G” · 6 lettere");
+  assert.equal(makeHint("the French"), "Inizia con “F” · 6 lettere");
+  assert.equal(makeHint("New Zealander"), "Inizia con “N” · 12 lettere");
+});
+
+test("gli esercizi si sbloccano con il livello", () => {
+  const level1 = exercisesFor("misto", 1).map((e) => e.id);
+  assert.ok(level1.includes("paese_it_en"));
+  assert.ok(!level1.includes("nazionalita_en_it"));
+  assert.ok(!level1.includes("abitanti_en"));
+
+  const level2 = exercisesFor("misto", 2).map((e) => e.id);
+  assert.ok(level2.includes("nazionalita_en_it"));
+  assert.ok(!level2.includes("abitanti_en"));
+
+  const level3 = exercisesFor("misto", 3).map((e) => e.id);
+  assert.ok(level3.includes("abitanti_en"));
+
+  const paesi = exercisesFor("paesi", 9);
+  assert.deepEqual(paesi.map((e) => e.id), ["paese_it_en"]);
+});
+
+test("costruisce 10 domande con paesi unici e campi completi", () => {
+  const questions = buildSession({ rng: () => 0.42 });
+  assert.equal(questions.length, 10);
+  assert.equal(new Set(questions.map((q) => q.countryId)).size, 10);
+  for (const question of questions) {
+    assert.ok(COUNTRY_BY_ID[question.countryId]);
+    assert.ok(question.prompt);
+    assert.ok(question.question);
+    assert.ok(question.answers.length >= 1);
+    assert.ok(question.hint.startsWith("Inizia con"));
+    assert.ok(question.tip.length > 20);
+    assert.ok(EXERCISES.some((e) => e.id === question.exerciseId));
+  }
+});
+
+test("la modalità paesi usa solo il nome del paese", () => {
+  const questions = buildSession({ mode: "paesi", level: 9, rng: () => 0.3 });
+  assert.ok(questions.every((q) => q.exerciseId === "paese_it_en"));
+  const italia = questions.find((q) => q.countryId === "italia");
+  if (italia) assert.equal(italia.prompt, "Italia");
+});
+
+test("chi ha sbagliato ha priorità su chi ha già padroneggiato", () => {
+  const pool = [COUNTRY_BY_ID.italia, COUNTRY_BY_ID.francia];
+  const mastery = {
+    italia: { seen: 3, box: 0, wrong: 2, correct: 1, due: 0 },
+    francia: { seen: 5, box: 5, wrong: 0, correct: 5, due: 0 },
+  };
+  const [first] = buildSession({ pool, mastery, size: 1, rng: () => 0 });
+  assert.equal(first.countryId, "italia");
+
+  const fresh = buildSession({ pool: [COUNTRY_BY_ID.italia, COUNTRY_BY_ID.francia], mastery: {}, size: 1, rng: () => 0 });
+  assert.equal(fresh[0].countryId, "italia");
+});
+
+test("checkQuestion restituisce esito, risposta data e attesa", () => {
+  const question = buildSession({ mode: "paesi", level: 1, rng: () => 0 })[0];
+  const ok = checkQuestion(question, `  ${question.answers[0].toUpperCase()} `);
+  assert.equal(ok.ok, true);
+  assert.equal(ok.expected, question.answers[0]);
+  const ko = checkQuestion(question, "zzz");
+  assert.equal(ko.ok, false);
+  assert.equal(ko.given, "zzz");
+});
+
+test("i livelli seguono le soglie dichiarate", () => {
+  assert.equal(levelInfo(0).level, 1);
+  assert.equal(levelInfo(0).title, "Curioso");
+  assert.equal(levelInfo(99).level, 1);
+  assert.equal(levelInfo(100).level, 2);
+  assert.equal(levelInfo(249).level, 2);
+  assert.equal(levelInfo(250).level, 3);
+  assert.equal(levelInfo(2500).level, LEVELS.length);
+  assert.equal(levelInfo(99999).level, LEVELS.length);
+  assert.equal(levelInfo(50).toNext, 50);
+  assert.equal(levelInfo(50).progress, 0.5);
+});
+
+test("gli XP premiano costanza e perfezione", () => {
+  assert.equal(xpForAnswer(0), 10);
+  assert.equal(xpForAnswer(3), 13);
+  assert.equal(xpForAnswer(10), 15);
+  assert.equal(lessonXp([{ ok: true }, { ok: true }, { ok: true }]), 63);
+  assert.equal(lessonXp(Array.from({ length: 10 }, () => ({ ok: true }))), 165);
+  assert.equal(lessonXp([{ ok: true }, { ok: false }, { ok: true }]), 30);
+});
+
+test("una lezione non produce domande duplicate né esercizi bloccati", () => {
+  for (let i = 0; i < 30; i += 1) {
+    const questions = buildSession({ level: 1, size: 10, rng: () => i / 30 });
+    assert.equal(new Set(questions.map((q) => q.countryId)).size, questions.length);
+    assert.ok(questions.every((q) => q.exerciseId !== "abitanti_en"));
+  }
+});
+
+test("il pool è limitato ai paesi esistenti", () => {
+  assert.ok(COUNTRIES.length > 10);
+  const questions = buildSession({ pool: COUNTRIES.slice(0, 3), size: 10, rng: () => 0.1 });
+  assert.equal(questions.length, 3);
+});

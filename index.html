@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="it">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Nazioni Quest · Paesi e nazionalità in inglese</title>
+    <meta
+      name="description"
+      content="Quiz gamificato per imparare in inglese i nomi dei paesi e delle nazionalità, con suggerimenti e ripasso intelligente."
+    />
+    <meta name="theme-color" content="#58cc02" />
+    <meta property="og:title" content="Nazioni Quest" />
+    <meta property="og:description" content="Impara paesi e nazionalità in inglese divertendoti." />
+    <meta property="og:type" content="website" />
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌍</text></svg>" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="css/styles.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Vai al contenuto</a>
+
+    <div class="app">
+      <header class="topbar">
+        <button class="brand" type="button" data-nav="home" aria-label="Torna alla home">
+          <span class="brand-mark" aria-hidden="true">🌍</span>
+          <span class="brand-text">Nazioni<span>Quest</span></span>
+        </button>
+        <div class="topstats" aria-label="I tuoi progressi">
+          <div class="chip" title="Giorni di fila">
+            <span aria-hidden="true">🔥</span><b id="stat-streak">0</b>
+          </div>
+          <div class="chip" title="Punti esperienza">
+            <span aria-hidden="true">⚡</span><b id="stat-xp">0</b>
+          </div>
+          <div class="chip level-chip" title="Livello">
+            <span aria-hidden="true">🏅</span><b id="stat-level">1</b>
+          </div>
+        </div>
+      </header>
+
+      <main id="main" tabindex="-1">
+        <section id="screen-home" class="screen" aria-label="Home"></section>
+        <section id="screen-quiz" class="screen" aria-label="Quiz" hidden></section>
+        <section id="screen-result" class="screen" aria-label="Risultato" hidden></section>
+        <section id="screen-stats" class="screen" aria-label="I miei progressi" hidden></section>
+      </main>
+
+      <footer class="footer">
+        <span>Fatto per imparare · i progressi restano solo sul tuo dispositivo</span>
+      </footer>
+    </div>
+
+    <div id="toasts" class="toasts" aria-live="polite" aria-atomic="false"></div>
+    <div id="confetti" class="confetti" aria-hidden="true"></div>
+
+    <script type="module" src="js/app.js"></script>
+  </body>
+</html>
