@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { COUNTRIES, COUNTRY_BY_ID } from "../../js/data.js";
+import { COUNTRIES, COUNTRY_BY_ID, STUDY_LIST_COUNTRIES } from "../../js/data.js";
 import { EXERCISE_BY_ID } from "../../js/engine.js";
 
 async function openApp(page) {
@@ -81,15 +81,16 @@ test("una risposta sbagliata mostra la correzione, il consiglio e toglie una vit
   await expect(page.getByTestId("explain-note")).toContainText(`${country.natEn}» è la nazionalità: la parola per una persona che viene da lì.`);
 });
 
-test("una risposta inglese tutta minuscola mostra il promemoria sulle maiuscole", async ({ page }) => {
+test("una risposta inglese minuscola è errata e spiega la regola delle maiuscole", async ({ page }) => {
   await openApp(page);
   await page.locator('[data-start="paesi"]').click();
   const question = await readQuestion(page);
 
   await answerWith(page, question.answers[0].toLowerCase());
 
-  await expect(page.getByTestId("feedback")).toContainText("Risposta giusta");
-  await expect(page.getByTestId("capitalization-tip")).toContainText("i nomi dei paesi e le nazionalità si scrivono con la maiuscola");
+  await expect(page.getByTestId("feedback")).toContainText("La risposta giusta era");
+  await expect(page.getByTestId("capitalization-tip")).toContainText("in inglese i nomi dei paesi e le nazionalità si scrivono con la maiuscola");
+  await expect(page.getByTestId("hearts")).toHaveAttribute("aria-label", "2 vite su 3");
 });
 
 test("dieci risposte giuste, XP, trofeo e persistenza dopo il reload", async ({ page }) => {
@@ -106,7 +107,7 @@ test("dieci risposte giuste, XP, trofeo e persistenza dopo il reload", async ({ 
   await expect(page.getByTestId("score")).toContainText("10 su 10");
   await expect(page.getByTestId("xp-gained")).toContainText("165 XP");
 
-  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("nazioni-quest:v1")));
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("nazioni-quest:v2")));
   expect(saved.xp).toBe(165);
   expect(saved.totals.lessons).toBe(1);
   expect(saved.totals.perfectLessons).toBe(1);
@@ -163,6 +164,15 @@ test("il quiz su misura rispetta aree, quantità e argomento scelti", async ({ p
 
   expect(new Set(countryIds).size).toBe(3);
   await expect(page.getByTestId("score")).toContainText("3 su 3");
+
+  await page.getByRole("button", { name: "🏠 Torna alla home", exact: true }).click();
+  await page.reload();
+  await openApp(page);
+  await page.getByRole("button", { name: /Su misura/i }).click();
+  await expect(page.getByLabel("Oceania")).toBeChecked();
+  await expect(page.getByLabel("Europa")).not.toBeChecked();
+  await expect(page.locator('[name="custom-kind"][value="paesi"]')).toBeChecked();
+  await expect(page.locator("#custom-size")).toHaveValue("3");
 });
 
 test("il quiz su misura permette più di dieci domande", async ({ page }) => {
@@ -179,6 +189,21 @@ test("il quiz su misura permette più di dieci domande", async ({ page }) => {
   await expect(page.locator(".question")).toContainText("1/11");
   await page.getByRole("button", { name: "Esci dalla lezione" }).click();
   await expect(page.locator("#screen-home")).toBeVisible();
+});
+
+test("la partita semplice usa solo la lista della verifica", async ({ page }) => {
+  await openApp(page);
+  await page.locator('[data-start="lista-verifica"]').click();
+
+  for (let i = 0; i < 10; i += 1) {
+    const question = await readQuestion(page);
+    expect(STUDY_LIST_COUNTRIES.some((country) => country.id === question.countryId)).toBe(true);
+    expect(["paese_it_en", "nazionalita_it_en", "paese_en_nazionalita", "nazionalita_en_it"]).toContain(question.exerciseId);
+    await answerWith(page, question.answers[0]);
+    await page.getByTestId("next").click();
+  }
+
+  await expect(page.getByTestId("score")).toContainText("10 su 10");
 });
 
 test("il pulsante di pronuncia legge la parola inglese", async ({ page }) => {

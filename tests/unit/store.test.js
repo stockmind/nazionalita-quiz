@@ -9,8 +9,8 @@ import {
   ACHIEVEMENTS,
 } from "../../js/store.js";
 
-function memoryStorage(initial) {
-  const map = new Map(initial ? [[STORAGE_KEY, initial]] : []);
+function memoryStorage(initial, key = STORAGE_KEY) {
+  const map = new Map(initial ? [[key, initial]] : []);
   return {
     getItem: (key) => map.get(key) ?? null,
     setItem: (key, value) => map.set(key, String(value)),
@@ -134,6 +134,36 @@ test("salva e ricarica i progressi", () => {
   const second = createStore(storage, () => Date.parse("2026-03-02T12:00:00"));
   assert.equal(second.getState().xp, xp);
   assert.equal(second.getState().totals.lessons, 1);
+});
+
+test("salva e ripropone le impostazioni del quiz su misura", () => {
+  const storage = memoryStorage();
+  const first = createStore(storage, () => Date.now());
+  first.setCustomQuiz({ continents: ["Oceania"], size: 4, kind: "paesi" });
+
+  const second = createStore(storage, () => Date.now());
+  assert.deepEqual(second.getState().settings.customQuiz, {
+    continents: ["Oceania"],
+    size: 4,
+    kind: "paesi",
+  });
+});
+
+test("migra i progressi v1 aggiungendo i settaggi custom senza azzerarli", () => {
+  const old = defaultState();
+  old.version = 1;
+  delete old.settings.customQuiz;
+  old.xp = 245;
+  old.mastery.italia = { seen: 3, box: 2, correct: 2, wrong: 1, due: 0, lastExercise: "paese_it_en" };
+  const storage = memoryStorage(JSON.stringify(old), "nazioni-quest:v1");
+
+  const store = createStore(storage, () => Date.now());
+
+  assert.equal(store.getState().version, 2);
+  assert.equal(store.getState().xp, 245);
+  assert.deepEqual(store.getState().mastery, old.mastery);
+  assert.deepEqual(store.getState().settings.customQuiz.continents, ["Europa", "America", "Asia", "Africa", "Oceania"]);
+  assert.ok(JSON.parse(storage.dump()));
 });
 
 test("azzera tutto", () => {

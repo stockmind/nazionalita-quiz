@@ -19,10 +19,7 @@ export const XP_CORRECT = 10;
 export const XP_PERFECT = 20;
 export const XP_COMPLETE = 10;
 
-/**
- * Normalizza una risposta: maiuscole, accenti, apostrofi, trattini, spazi
- * multipli e un eventuale "the" iniziale non devono mai far sbagliare.
- */
+/** Normalizza grafie equivalenti; checkQuestion verifica a parte le maiuscole inglesi. */
 export function normalizeAnswer(value) {
   return String(value ?? "")
     .normalize("NFKD")
@@ -120,6 +117,7 @@ const MODE_EXERCISES = {
   paesi: ["paese_it_en"],
   nazionalita: ["nazionalita_it_en", "paese_en_nazionalita", "nazionalita_en_it"],
   personalizzato: ["paese_it_en", "nazionalita_it_en", "paese_en_nazionalita", "nazionalita_en_it"],
+  "lista-verifica": ["paese_it_en", "nazionalita_it_en", "paese_en_nazionalita", "nazionalita_en_it"],
   ripasso: ["paese_it_en", "nazionalita_it_en", "paese_en_nazionalita", "nazionalita_en_it", "abitanti_en"],
 };
 
@@ -253,11 +251,29 @@ export function makeQuestion(country, exercise) {
 }
 
 export function checkQuestion(question, value) {
+  const spellingOk = isCorrect(question.answers, value);
+  const capitalizationOk = question.exerciseId === "nazionalita_en_it"
+    || hasExpectedCapitalization(question.answers, value);
   return {
-    ok: isCorrect(question.answers, value),
+    ok: spellingOk && capitalizationOk,
+    capitalizationError: spellingOk && !capitalizationOk,
     given: String(value ?? "").trim(),
     expected: question.answers[0],
   };
+}
+
+function hasExpectedCapitalization(answers, value) {
+  const answer = answers.find((candidate) => normalizeAnswer(candidate) === normalizeAnswer(value));
+  if (!answer) return false;
+  const words = (text) => String(text)
+    .normalize("NFKD")
+    .replace(/\p{Diacritic}/gu, "")
+    .replace(/^the\s+/i, "")
+    .match(/\p{L}+/gu) ?? [];
+  const expectedWords = words(answer);
+  const givenWords = words(value);
+  return expectedWords.length === givenWords.length
+    && expectedWords.every((word, index) => word === givenWords[index]);
 }
 
 export function answerWithoutArticle(answer) {

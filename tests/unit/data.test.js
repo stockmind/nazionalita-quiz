@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { COUNTRIES, COUNTRY_BY_ID, CONTINENTS } from "../../js/data.js";
+import { COUNTRIES, COUNTRY_BY_ID, CONTINENTS, STUDY_LIST_COUNTRIES, STUDY_LIST_COUNTRY_IDS } from "../../js/data.js";
 import { normalizeAnswer } from "../../js/engine.js";
 
 const REQUIRED = ["id", "it", "en", "natIt", "natEn", "peopleEn", "flag", "continent", "tip"];
@@ -11,6 +11,12 @@ test("il dataset è ampio e copre tutti i continenti", () => {
     const count = COUNTRIES.filter((c) => c.continent === continent).length;
     assert.ok(count >= 4, `${continent} ha solo ${count} paesi`);
   }
+});
+
+test("la lista della verifica contiene voci valide e senza duplicati", () => {
+  assert.equal(STUDY_LIST_COUNTRIES.length, 51);
+  assert.equal(new Set(STUDY_LIST_COUNTRY_IDS).size, STUDY_LIST_COUNTRY_IDS.length);
+  assert.ok(STUDY_LIST_COUNTRIES.every(Boolean));
 });
 
 test("ogni paese ha tutti i campi, tip compreso", () => {

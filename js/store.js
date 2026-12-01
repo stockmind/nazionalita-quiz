@@ -1,8 +1,9 @@
 // Progressi locali (localStorage). Nessun server, nessun account.
-import { COUNTRY_BY_ID, CONTINENTS } from "./data.js";
-import { levelInfo, lessonXp } from "./engine.js";
+import { COUNTRIES, COUNTRY_BY_ID, CONTINENTS } from "./data.js";
+import { LESSON_SIZE, levelInfo, lessonXp } from "./engine.js";
 
-export const STORAGE_KEY = "nazioni-quest:v1";
+export const STORAGE_KEY = "nazioni-quest:v2";
+const LEGACY_STORAGE_KEY = "nazioni-quest:v1";
 
 // Intervalli del ripasso dilazionato, in giorni, per scatola 0..5.
 const BOX_DAYS = [0, 1, 2, 4, 7, 15];
@@ -19,15 +20,29 @@ export const ACHIEVEMENTS = [
   { id: "giro-del-mondo", icon: "🌍", title: "Giro del mondo", desc: "Padroneggia un paese per ogni continente" },
 ];
 
+function normalizeCustomQuiz(raw) {
+  const continents = Array.isArray(raw?.continents)
+    ? [...new Set(raw.continents.filter((continent) => CONTINENTS.includes(continent)))]
+    : [];
+  const selectedContinents = continents.length ? continents : [...CONTINENTS];
+  const available = COUNTRIES.filter((country) => selectedContinents.includes(country.continent)).length;
+  const size = Number(raw?.size);
+  return {
+    continents: selectedContinents,
+    size: Math.max(1, Math.min(Number.isInteger(size) ? size : LESSON_SIZE, available)),
+    kind: ["paesi", "nazionalita", "entrambi"].includes(raw?.kind) ? raw.kind : "entrambi",
+  };
+}
+
 export function defaultState() {
   return {
-    version: 1,
+    version: 2,
     xp: 0,
     streak: { count: 0, lastDay: null },
     totals: { answered: 0, correct: 0, lessons: 0, perfectLessons: 0 },
     mastery: {},
     achievements: {},
-    settings: { sound: true },
+    settings: { sound: true, customQuiz: normalizeCustomQuiz() },
   };
 }
 
@@ -70,9 +85,14 @@ function mergeState(raw) {
   const state = {
     ...base,
     ...raw,
+    version: 2,
     streak: { ...base.streak, ...(raw.streak ?? {}) },
     totals: { ...base.totals, ...(raw.totals ?? {}) },
-    settings: { ...base.settings, ...(raw.settings ?? {}) },
+    settings: {
+      ...base.settings,
+      ...(raw.settings ?? {}),
+      customQuiz: normalizeCustomQuiz(raw.settings?.customQuiz),
+    },
     mastery: raw.mastery && typeof raw.mastery === "object" ? raw.mastery : {},
     achievements: raw.achievements && typeof raw.achievements === "object" ? raw.achievements : {},
   };
@@ -87,10 +107,18 @@ export function createStore(storage = globalThis.localStorage, now = () => Date.
   const load = () => {
     try {
       const raw = storage?.getItem(STORAGE_KEY);
-      state = mergeState(raw ? JSON.parse(raw) : null);
+      if (raw) {
+        state = mergeState(JSON.parse(raw));
+        return state;
+      }
     } catch {
-      state = defaultState();
+      // Una versione corrotta non deve impedire il recupero dei dati precedenti.
     }
+    try {
+      const legacy = storage?.getItem(LEGACY_STORAGE_KEY);
+      state = mergeState(legacy ? JSON.parse(legacy) : null);
+      if (legacy) save();
+    } catch { state = defaultState(); }
     return state;
   };
 
@@ -167,6 +195,11 @@ export function createStore(storage = globalThis.localStorage, now = () => Date.
     save();
   };
 
+  const setCustomQuiz = (settings) => {
+    state.settings.customQuiz = normalizeCustomQuiz(settings);
+    save();
+  };
+
   const reset = () => {
     state = defaultState();
     save();
@@ -179,5 +212,5 @@ export function createStore(storage = globalThis.localStorage, now = () => Date.
 
   load();
 
-  return { getState, getLevel, isMastered, recordAnswer, finishLesson, setSound, reset, save, load };
+  return { getState, getLevel, isMastered, recordAnswer, finishLesson, setSound, setCustomQuiz, reset, save, load };
 }

@@ -54,7 +54,7 @@ Verifica post-deploy: apri https://quixin.netlify.app, controlla che il titolo s
 | --- | --- |
 | `index.html` | Guscio, meta tag, font, screen containers. |
 | `css/styles.css` | Tutto lo stile: palette, card, bottoni 3D, responsive, animazioni, reduced-motion. |
-| `js/data.js` | Dataset: 135 oggetti paese + `CONTINENTS` + `COUNTRY_BY_ID`. |
+| `js/data.js` | Dataset: 140 voci paese/area, lista verifica, `CONTINENTS` e `COUNTRY_BY_ID`. |
 | `js/engine.js` | Puro, senza DOM: normalizzazione risposte, registro esercizi, selezione lezione, XP/livelli, hint. |
 | `js/store.js` | `localStorage`: XP, streak, padronanza, trofei, merge tollerante. |
 | `js/app.js` | Schermate, eventi, rendering, feedback, pronuncia, preferenze. |
@@ -87,9 +87,9 @@ Regole:
 - **Paese ≠ nazionalità ≠ abitanti.** `natEn` è la parola per una persona / l'aggettivo (`Italian`, `French`, `Swiss`). `peopleEn` è il plurale o il collettivo (`Italians`, `the French`, `the Swiss`, `Batswana`). Non scambiarli.
 - `natIt` è il maschile singolare (`tedesco`, non `tedeschi`). Se l'italiano corrente usa una locuzione, va in `natItAlt` (`di Capo Verde`).
 - **Consigli**: massimo 130 caratteri, italiano semplice, nessun termine tecnico (`invariabile` è bandito: scrivi "non cambia mai"). Parti dalla parola inglese, spiega la trasformazione in una frase e aggiungi un solo aggancio memoria. Niente aneddoti inventati.
-- **Varianti**: solo forme reali e correnti. La normalizzazione già ignora maiuscole, accenti, apostrofi, trattini e un `the` iniziale; non aggiungere alias che collassano sulla stessa forma normalizzata (il test li rifiuta).
+- **Varianti**: solo forme reali e correnti. La normalizzazione ignora accenti, apostrofi, trattini e un `the` iniziale; la verifica degli esercizi inglesi richiede le maiuscole corrette. Non aggiungere alias che collassano sulla stessa forma normalizzata (il test li rifiuta).
 - **Fonti**: per ogni nuova nazionalità inglese controlla la lista Wikipedia *List of adjectival and demonymic forms for countries and nations* e Wiktionary; per l'italiano Treccani e Wikizionario. Se l'aggettivo italiano è dubbio o raro, non inventarlo: usa una locuzione accettata o non aggiungere il paese.
-- **Copertura**: 135 paesi, tutti i continenti. Sono esclusi microstati con demonimi rari o contestati. Arrivare a tutti i 195 è possibile solo con verifica puntuale delle forme, non copiando elenchi.
+- **Copertura**: 140 voci in tutti i continenti: i 135 paesi iniziali più Gran Bretagna e le quattro parti del Regno Unito per la lista della verifica. Sono esclusi microstati con demonimi rari o contestati.
 - I casi insidiosi sono bloccati in `tests/unit/data.test.js` (Dutch, Swiss, Filipino, Ivorian, Malagasy, Cypriot, Thai, Batswana…). Quella tabella è il contratto: se un dato legittimo la fa fallire, correggi il test solo dopo aver verificato la forma.
 
 ### Aggiungere un paese
@@ -113,12 +113,12 @@ Registro `EXERCISES` in `js/engine.js`. Ogni esercizio ha `id`, `mode`, `minLeve
 `promptLang` controlla anche il pulsante di pronuncia sul prompt: si mostra solo se la parola è già inglese, per non regalare la risposta.
 
 Dopo ogni risposta `renderFeedback` mostra sempre:
-1. esito e risposta corretta;
+1. esito e risposta corretta; un errore dovuto alle maiuscole inglesi va segnalato come risposta sbagliata e spiegato;
 2. **coppia Paese/Nazionalità** con traduzione italiana (o Paese/Abitanti);
 3. una nota di una riga che spiega la differenza;
 4. il consiglio mnemonico;
 5. i pulsanti 🔊 per ascoltare le parole inglesi.
-Se una risposta inglese è corretta ma una parola è scritta con iniziale minuscola, mostra un promemoria sulle maiuscole; non mostrarlo per le risposte in italiano.
+Le risposte inglesi richiedono le maiuscole corrette; gli errori di maiuscola fanno perdere una vita e mostrano la spiegazione dedicata. Le risposte italiane restano senza distinzione di maiuscole.
 
 Se cambi il feedback, mantieni la coppia e la nota: sono il requisito didattico principale.
 
@@ -140,22 +140,26 @@ Se cambi il feedback, mantieni la coppia e la nota: sono il requisito didattico 
 - **Streak**: giorni consecutivi in cui si conclude una lezione; si aggiorna in `finishLesson`.
 - **Padronanza**: scatola 0-5; corretta +1, sbagliata -1; scadenze 0, 1, 2, 4, 7, 15 giorni; `box >= 4` = padroneggiato.
 - **Selezione**: 10 paesi unici; peso 6 mai visti, 4 sbagliati, 2.5 scaduti, 1 padroneggiati. Esercizio scelto dal registro; "abitanti" è raro (15%) e solo dal livello 3.
-- **Quiz su misura**: filtra per continenti scelti, parte da 10 domande e permette di estendere la lezione fino a tutti i paesi selezionati; contenuti: paesi, nazionalità o entrambi.
+- **Quiz su misura**: filtra per continenti scelti, parte da 10 domande e permette di estendere la lezione fino a tutte le voci selezionate; contenuti: paesi, nazionalità o entrambi. Salva continenti, numero e argomento in `settings.customQuiz`.
+- **Lista della verifica**: 51 voci della scheda in `STUDY_LIST_COUNTRY_IDS`, partita standard da 10 domande su paesi e nazionalità.
 - **Trofei**: definiti in `store.js` (`ACHIEVEMENTS`), sbloccati in `unlock()`.
 
 ## Storage
 
-Chiave `nazioni-quest:v1`:
+Chiave `nazioni-quest:v2` (migra automaticamente la v1 preservando progressi e XP):
 
 ```js
 {
-  version: 1,
+  version: 2,
   xp: 0,
   streak: { count: 0, lastDay: "YYYY-MM-DD" },
   totals: { answered, correct, lessons, perfectLessons },
   mastery: { [countryId]: { seen, box, correct, wrong, due, lastExercise } },
   achievements: { [id]: timestamp },
-  settings: { sound: true }
+  settings: {
+    sound: true,
+    customQuiz: { continents: ["Europa", "America", "Asia", "Africa", "Oceania"], size: 10, kind: "entrambi" }
+  }
 }
 ```
 
@@ -167,21 +171,22 @@ Chiave `nazioni-quest:v1`:
 - Bottoni con bordo inferiore 3D; focus visibile; `prefers-reduced-motion` rispettato.
 - Testi dinamici sempre con `escapeHtml` (le risposte digitate finiscono nel feedback).
 - Il feedback ha `role="status"`; il focus va sul pulsante "Continua"; il main riceve il focus al cambio schermata.
-- Contratti e2e: `data-testid` = `prompt-card`, `prompt`, `answer`, `check`, `hint`, `feedback`, `feedback-answer`, `capitalization-tip`, `explain`, `next`, `hearts`, `score`, `xp-gained`, `mistakes`. Non rinominarli senza aggiornare i test.
+- Contratti e2e: `data-testid` = `prompt-card`, `prompt`, `answer`, `check`, `hint`, `feedback`, `feedback-answer`, `capitalization-tip`, `custom-start`, `explain`, `next`, `hearts`, `score`, `xp-gained`, `mistakes`. Non rinominarli senza aggiornare i test.
 - Il prompt ha `data-country`, `data-exercise`, `data-prompt-lang`; gli e2e li usano per calcolare la risposta attesa dal dataset.
 
 ## Test
 
-- Unit (`tests/unit`): integrità dati, normalizzazione (`Perù` = `Peru`, `the French` = `French`, apostrofi/trattini), esercizi e sblocco, selezione pesata, XP/livelli, store, streak, trofei, localStorage corrotto.
-- E2E (`tests/e2e`): home, risposta giusta/sbagliata + spiegazione, promemoria maiuscole, quiz su misura (continenti e oltre 10 domande), hint, 10/10 + persistenza al reload, modalità, risposta vuota, pronuncia (speechSynthesis stubbata), reset, ripasso errori, overflow mobile.
+- Unit (`tests/unit`): integrità dati, normalizzazione grafie, maiuscole inglesi, lista della verifica, esercizi e sblocco, selezione pesata, XP/livelli, store, impostazioni custom, streak, trofei, localStorage corrotto.
+- E2E (`tests/e2e`): home, maiuscole obbligatorie, partita semplice con la lista della verifica, quiz su misura (continenti, oltre 10 domande e scelte salvate), hint, 10/10 + persistenza al reload, modalità, risposta vuota, pronuncia (speechSynthesis stubbata), reset, ripasso errori, overflow mobile.
 - I test e2e girano contro `python3 -m http.server` avviato da Playwright; non serve un server già attivo.
 - Aggiungi un test per ogni comportamento nuovo; per i dati, estendi la tabella dei casi insidiosi invece di testare solo la lunghezza.
 
 ## Limiti noti e prossimi passi
 
-- 135 paesi su ~195; mancano soprattutto microstati e stati con demonimi discussi. UK senza Inghilterra/Scozia/Galles separati.
+- 140 voci: i cinque termini relativi a Gran Bretagna/Regno Unito sono inclusi per la scheda scolastica; mancano ancora molti microstati e stati con demonimi discussi.
 - La pronuncia dipende dalle voci del dispositivo; niente IPA, niente audio versionato.
 - E2E solo Chromium; mobile emulato, non dispositivo fisico.
+- Le bandiere emoji di Inghilterra, Scozia e Galles usano sequenze regionali che alcuni dispositivi possono mostrare come bandiera nera.
 - Nessuna PWA/offline: il font è su Google Fonts (fallback di sistema) e il sito richiede rete al primo caricamento.
 - Progressi solo `localStorage`: niente sync tra dispositivi, niente classifica.
 - Il badge Netlify è del piano gratuito.

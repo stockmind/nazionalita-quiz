@@ -38,6 +38,31 @@ export const COUNTRIES = [
     tip: "Il Regno Unito è British; «English» vale solo per l'Inghilterra. «The British», mai «the Britishes».",
   },
   {
+    id: "gran-bretagna", it: "Gran Bretagna", en: "Great Britain", natIt: "britannico", natEn: "British",
+    peopleEn: "the British", flag: "🇬🇧", continent: "Europa",
+    tip: "Great Britain è British. La Gran Bretagna comprende Inghilterra, Scozia e Galles.",
+  },
+  {
+    id: "irlanda-del-nord", it: "Irlanda del Nord", en: "Northern Ireland", natIt: "nordirlandese", natEn: "Northern Irish",
+    peopleEn: "Northern Irish people", flag: "🇬🇧", continent: "Europa",
+    tip: "Northern Ireland → Northern Irish: la nazionalità ha due parole, come il nome del posto.",
+  },
+  {
+    id: "scozia", it: "Scozia", en: "Scotland", natIt: "scozzese", natEn: "Scottish",
+    peopleEn: "the Scots", flag: "\u{1F3F4}\u{E0067}\u{E0062}\u{E0073}\u{E0063}\u{E0074}\u{E007F}", continent: "Europa",
+    tip: "Scotland → Scottish; una persona è Scottish e gli abitanti sono the Scots.",
+  },
+  {
+    id: "galles", it: "Galles", en: "Wales", natIt: "gallese", natEn: "Welsh",
+    peopleEn: "the Welsh", flag: "\u{1F3F4}\u{E0067}\u{E0062}\u{E0077}\u{E006C}\u{E0073}\u{E007F}", continent: "Europa",
+    tip: "Wales → Welsh: ricorda questa forma breve e diversa dal nome del paese.",
+  },
+  {
+    id: "inghilterra", it: "Inghilterra", en: "England", natIt: "inglese", natEn: "English",
+    peopleEn: "the English", flag: "\u{1F3F4}\u{E0067}\u{E0062}\u{E0065}\u{E006E}\u{E0067}\u{E007F}", continent: "Europa",
+    tip: "England → English: vale per l'Inghilterra; per tutto il Regno Unito si dice British.",
+  },
+  {
     id: "irlanda", it: "Irlanda", en: "Ireland", natIt: "irlandese", natEn: "Irish",
     peopleEn: "the Irish", flag: "🇮🇪", continent: "Europa",
     tip: "Ireland → Irish: è una forma speciale da ricordare. «The Irish» vuol dire gli irlandesi.",
@@ -382,6 +407,7 @@ export const COUNTRIES = [
   },
   {
     id: "corea-sud", it: "Corea del Sud", en: "South Korea", natIt: "sudcoreano", natEn: "South Korean",
+    enAlt: ["Korea"],
     peopleEn: "South Koreans", flag: "🇰🇷", continent: "Asia",
     natEnAlt: ["Korean"],
     tip: "South Korea → South Korean. «Korean» da solo vale per tutta la Corea.",
@@ -715,3 +741,15 @@ export const COUNTRIES = [
 
 /** Indice per id, utile per test e lookup rapidi. */
 export const COUNTRY_BY_ID = Object.fromEntries(COUNTRIES.map((c) => [c.id, c]));
+
+export const STUDY_LIST_COUNTRY_IDS = [
+  "italia", "francia", "germania", "ucraina", "spagna", "regno-unito", "gran-bretagna",
+  "irlanda-del-nord", "scozia", "galles", "inghilterra", "russia", "portogallo", "turchia",
+  "polonia", "irlanda", "romania", "albania", "grecia", "norvegia", "svezia", "finlandia",
+  "danimarca", "paesi-bassi", "svizzera", "austria", "islanda", "repubblica-ceca", "croazia",
+  "belgio", "marocco", "tunisia", "egitto", "sudafrica", "libia", "nigeria", "madagascar",
+  "libano", "cina", "giappone", "india", "corea-sud", "arabia-saudita", "stati-uniti", "canada",
+  "brasile", "messico", "argentina", "peru", "australia", "nuova-zelanda",
+];
+
+export const STUDY_LIST_COUNTRIES = STUDY_LIST_COUNTRY_IDS.map((id) => COUNTRY_BY_ID[id]);

@@ -1,12 +1,13 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { COUNTRIES, COUNTRY_BY_ID } from "../../js/data.js";
+import { COUNTRIES, COUNTRY_BY_ID, STUDY_LIST_COUNTRIES } from "../../js/data.js";
 import {
   normalizeAnswer,
   isCorrect,
   makeHint,
   exercisesFor,
   buildSession,
+  makeQuestion,
   checkQuestion,
   levelInfo,
   lessonXp,
@@ -103,6 +104,13 @@ test("la modalità personalizzata mescola paesi e nazionalità senza domande sug
   assert.ok(questions.every((q) => ["paese_it_en", "nazionalita_it_en", "paese_en_nazionalita", "nazionalita_en_it"].includes(q.exerciseId)));
 });
 
+test("la modalità lista verifica resta nel pool della scheda e non chiede gli abitanti", () => {
+  const questions = buildSession({ mode: "lista-verifica", level: 9, size: 10, pool: STUDY_LIST_COUNTRIES, rng: () => 0.3 });
+  assert.equal(questions.length, 10);
+  assert.ok(questions.every((q) => STUDY_LIST_COUNTRIES.some((country) => country.id === q.countryId)));
+  assert.ok(questions.every((q) => q.exerciseId !== "abitanti_en"));
+});
+
 test("chi ha sbagliato ha priorità su chi ha già padroneggiato", () => {
   const pool = [COUNTRY_BY_ID.italia, COUNTRY_BY_ID.francia];
   const mastery = {
@@ -118,12 +126,21 @@ test("chi ha sbagliato ha priorità su chi ha già padroneggiato", () => {
 
 test("checkQuestion restituisce esito, risposta data e attesa", () => {
   const question = buildSession({ mode: "paesi", level: 1, rng: () => 0 })[0];
-  const ok = checkQuestion(question, `  ${question.answers[0].toUpperCase()} `);
+  const ok = checkQuestion(question, `  ${question.answers[0]} `);
   assert.equal(ok.ok, true);
   assert.equal(ok.expected, question.answers[0]);
+  const lowercase = checkQuestion(question, question.answers[0].toLowerCase());
+  assert.equal(lowercase.ok, false);
+  assert.equal(lowercase.capitalizationError, true);
+  const uppercase = checkQuestion(question, question.answers[0].toUpperCase());
+  assert.equal(uppercase.ok, false);
   const ko = checkQuestion(question, "zzz");
   assert.equal(ko.ok, false);
+  assert.equal(ko.capitalizationError, false);
   assert.equal(ko.given, "zzz");
+
+  const italianQuestion = makeQuestion(COUNTRY_BY_ID.italia, EXERCISES.find((e) => e.id === "nazionalita_en_it"));
+  assert.equal(checkQuestion(italianQuestion, "ITALIANO").ok, true);
 });
 
 test("i livelli seguono le soglie dichiarate", () => {

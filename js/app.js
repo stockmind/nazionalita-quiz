@@ -1,5 +1,5 @@
 // Interfaccia e flusso del gioco. Tutto statico, progressi in localStorage.
-import { COUNTRIES, COUNTRY_BY_ID, CONTINENTS } from "./data.js";
+import { COUNTRIES, COUNTRY_BY_ID, CONTINENTS, STUDY_LIST_COUNTRIES } from "./data.js";
 import {
   buildSession,
   checkQuestion,
@@ -7,7 +7,6 @@ import {
   xpForAnswer,
   MAX_HEARTS,
   LESSON_SIZE,
-  normalizeAnswer,
 } from "./engine.js";
 import { createStore, ACHIEVEMENTS, masteredCount } from "./store.js";
 
@@ -30,6 +29,7 @@ const MODES = {
   nazionalita: { icon: "🧑‍🤝‍🧑", title: "Nazionalità", desc: "Il nome di chi viene dal paese" },
   ripasso: { icon: "🔁", title: "Ripasso", desc: "Le cose che hai sbagliato" },
   personalizzato: { icon: "🎛️", title: "Su misura", desc: "Scegli aree, argomento e domande" },
+  "lista-verifica": { icon: "📋", title: "Lista della verifica", desc: "Solo le parole della scheda" },
 };
 
 const PRAISE = ["Bravissimo!", "Perfetto!", "Colpo da maestro!", "Ci sei!", "Ottimo lavoro!", "Wow!"];
@@ -205,6 +205,7 @@ function refreshTop() {
 // -------------------------------------------------------------------- home
 function renderHome() {
   const state = store.getState();
+  const customQuiz = state.settings.customQuiz;
   const level = store.getLevel();
   const mastered = masteredCount(state);
   const total = COUNTRIES.length;
@@ -286,19 +287,19 @@ function renderHome() {
         <fieldset>
           <legend>Aree geografiche</legend>
           <div class="custom-checks">
-            ${CONTINENTS.map((continent) => `<label><input type="checkbox" name="custom-continent" value="${escapeHtml(continent)}" checked><span>${escapeHtml(continent)}</span></label>`).join("")}
+            ${CONTINENTS.map((continent) => `<label><input type="checkbox" name="custom-continent" value="${escapeHtml(continent)}"${customQuiz.continents.includes(continent) ? " checked" : ""}><span>${escapeHtml(continent)}</span></label>`).join("")}
           </div>
         </fieldset>
         <fieldset>
           <legend>Cosa vuoi allenare?</legend>
           <div class="custom-options">
-            <label><input type="radio" name="custom-kind" value="paesi"><span>Paesi</span></label>
-            <label><input type="radio" name="custom-kind" value="nazionalita"><span>Nazionalità</span></label>
-            <label><input type="radio" name="custom-kind" value="entrambi" checked><span>Entrambi</span></label>
+            <label><input type="radio" name="custom-kind" value="paesi"${customQuiz.kind === "paesi" ? " checked" : ""}><span>Paesi</span></label>
+            <label><input type="radio" name="custom-kind" value="nazionalita"${customQuiz.kind === "nazionalita" ? " checked" : ""}><span>Nazionalità</span></label>
+            <label><input type="radio" name="custom-kind" value="entrambi"${customQuiz.kind === "entrambi" ? " checked" : ""}><span>Entrambi</span></label>
           </div>
         </fieldset>
         <label class="custom-size-label" for="custom-size">Numero di domande</label>
-        <input id="custom-size" name="custom-size" type="number" min="1" max="${COUNTRIES.length}" value="${LESSON_SIZE}" inputmode="numeric">
+        <input id="custom-size" name="custom-size" type="number" min="1" max="${COUNTRIES.length}" value="${customQuiz.size}" inputmode="numeric">
         <p id="custom-size-help" class="custom-help">Da 1 a ${COUNTRIES.length} domande.</p>
         <div class="custom-actions">
           <button class="btn btn-primary" type="submit" data-testid="custom-start">Inizia il quiz</button>
@@ -461,21 +462,6 @@ function checkCurrentAnswer(rawValue) {
   renderFeedback(q, outcome, xp);
 }
 
-function needsCapitalizationReminder(q, given) {
-  if (q.exerciseId === "nazionalita_en_it") return false;
-  const expected = q.answers.find((answer) => normalizeAnswer(answer) === normalizeAnswer(given));
-  if (!expected) return false;
-  const words = (value) => String(value).replace(/^the\s+/i, "").match(/\p{L}[\p{L}\p{M}]*/gu) ?? [];
-  const givenWords = words(given);
-  return words(expected).some((word, index) => {
-    const expectedFirst = [...word][0];
-    const givenFirst = [...(givenWords[index] ?? "")][0];
-    return expectedFirst === expectedFirst.toUpperCase()
-      && expectedFirst !== expectedFirst.toLowerCase()
-      && givenFirst === givenFirst?.toLowerCase();
-  });
-}
-
 function renderFeedback(q, outcome, xp) {
   const form = $("#answer-form");
   if (form) form.hidden = true;
@@ -505,8 +491,8 @@ function renderFeedback(q, outcome, xp) {
           ? `Risposta giusta: <b>${escapeHtml(outcome.expected)}</b>`
           : `La risposta giusta era <b>${escapeHtml(outcome.expected)}</b>${outcome.given ? ` · tu hai scritto “${escapeHtml(outcome.given)}”` : ""}`}
       </p>
-      ${outcome.ok && needsCapitalizationReminder(q, outcome.given)
-        ? '<p class="feedback-capitalization" data-testid="capitalization-tip">Piccola svista: in inglese i nomi dei paesi e le nazionalità si scrivono con la maiuscola.</p>'
+      ${outcome.capitalizationError
+        ? '<p class="feedback-capitalization" data-testid="capitalization-tip">Attenzione alle maiuscole: in inglese i nomi dei paesi e le nazionalità si scrivono con la maiuscola.</p>'
         : ""}
       <div class="feedback-pair" data-testid="explain">${explain}</div>
       <p class="feedback-pair-note" data-testid="explain-note">${
@@ -739,7 +725,9 @@ document.addEventListener("click", (event) => {
 
   const start = event.target.closest("[data-start]");
   if (start) {
-    startSession(start.dataset.start);
+    if (start.dataset.start === "lista-verifica") {
+      startSession("lista-verifica", STUDY_LIST_COUNTRIES.map((country) => country.id));
+    } else startSession(start.dataset.start);
     return;
   }
 
@@ -816,6 +804,7 @@ document.addEventListener("submit", (event) => {
     const kind = new FormData(event.target).get("custom-kind");
     const mode = kind === "entrambi" ? "personalizzato" : kind;
     const size = Math.min(Number($("#custom-size").value) || 1, pool.length);
+    store.setCustomQuiz({ continents: [...selected], size, kind });
     startSession(mode, pool.map((country) => country.id), size);
     return;
   }
