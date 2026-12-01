@@ -416,6 +416,28 @@ main { flex: 1; }
 .mode-copy strong { display: block; font-size: 15px; font-weight: 900; }
 .mode-copy span { display: block; font-size: 12px; color: var(--muted); font-weight: 700; line-height: 1.25; }
 
+.custom-config { margin-top: 14px; padding: 18px; }
+.custom-config fieldset { border: 0; padding: 0; margin: 0 0 16px; }
+.custom-config legend, .custom-size-label { display: block; margin-bottom: 8px; font-size: 14px; font-weight: 900; }
+.custom-checks, .custom-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.custom-checks label, .custom-options label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 42px;
+  padding: 8px 10px;
+  border: 2px solid var(--line);
+  border-radius: 12px;
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.custom-config input { accent-color: var(--green); }
+.custom-size-label { margin-bottom: 6px; }
+#custom-size { width: 88px; padding: 8px 10px; border: 2px solid var(--line); border-radius: 10px; font: inherit; font-weight: 800; }
+.custom-help { margin: 5px 0 14px; color: var(--muted); font-size: 12px; font-weight: 700; }
+.custom-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+
 /* --------------------------------------------------------------- badges */
 .badge-strip {
   display: flex;

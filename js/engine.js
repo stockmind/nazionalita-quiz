@@ -119,6 +119,7 @@ const MODE_EXERCISES = {
   misto: ["paese_it_en", "nazionalita_it_en", "paese_en_nazionalita", "nazionalita_en_it", "abitanti_en"],
   paesi: ["paese_it_en"],
   nazionalita: ["nazionalita_it_en", "paese_en_nazionalita", "nazionalita_en_it"],
+  personalizzato: ["paese_it_en", "nazionalita_it_en", "paese_en_nazionalita", "nazionalita_en_it"],
   ripasso: ["paese_it_en", "nazionalita_it_en", "paese_en_nazionalita", "nazionalita_en_it", "abitanti_en"],
 };
 

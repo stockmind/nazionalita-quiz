@@ -6,6 +6,7 @@ import {
   levelInfo,
   xpForAnswer,
   MAX_HEARTS,
+  LESSON_SIZE,
   normalizeAnswer,
 } from "./engine.js";
 import { createStore, ACHIEVEMENTS, masteredCount } from "./store.js";
@@ -28,6 +29,7 @@ const MODES = {
   paesi: { icon: "🗺️", title: "Paesi", desc: "Il nome del paese in inglese" },
   nazionalita: { icon: "🧑‍🤝‍🧑", title: "Nazionalità", desc: "Il nome di chi viene dal paese" },
   ripasso: { icon: "🔁", title: "Ripasso", desc: "Le cose che hai sbagliato" },
+  personalizzato: { icon: "🎛️", title: "Su misura", desc: "Scegli aree, argomento e domande" },
 };
 
 const PRAISE = ["Bravissimo!", "Perfetto!", "Colpo da maestro!", "Ci sei!", "Ottimo lavoro!", "Wow!"];
@@ -271,13 +273,39 @@ function renderHome() {
       ${Object.entries(MODES)
         .map(
           ([id, mode]) => `
-        <button class="mode" type="button" data-start="${id}">
+        <button class="mode" type="button" ${id === "personalizzato" ? 'data-action="toggle-custom" aria-controls="custom-config" aria-expanded="false"' : `data-start="${id}"`}>
           <span class="mode-icon" aria-hidden="true">${mode.icon}</span>
           <span class="mode-copy"><strong>${mode.title}</strong><span>${mode.desc}</span></span>
         </button>`,
         )
         .join("")}
     </div>
+
+    <section id="custom-config" class="custom-config card" aria-label="Quiz su misura" hidden>
+      <form id="custom-form">
+        <fieldset>
+          <legend>Aree geografiche</legend>
+          <div class="custom-checks">
+            ${CONTINENTS.map((continent) => `<label><input type="checkbox" name="custom-continent" value="${escapeHtml(continent)}" checked><span>${escapeHtml(continent)}</span></label>`).join("")}
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>Cosa vuoi allenare?</legend>
+          <div class="custom-options">
+            <label><input type="radio" name="custom-kind" value="paesi"><span>Paesi</span></label>
+            <label><input type="radio" name="custom-kind" value="nazionalita"><span>Nazionalità</span></label>
+            <label><input type="radio" name="custom-kind" value="entrambi" checked><span>Entrambi</span></label>
+          </div>
+        </fieldset>
+        <label class="custom-size-label" for="custom-size">Numero di domande</label>
+        <input id="custom-size" name="custom-size" type="number" min="1" max="${LESSON_SIZE}" value="${LESSON_SIZE}" inputmode="numeric">
+        <p id="custom-size-help" class="custom-help">Da 1 a ${LESSON_SIZE} domande.</p>
+        <div class="custom-actions">
+          <button class="btn btn-primary" type="submit" data-testid="custom-start">Inizia il quiz</button>
+          <button class="btn btn-ghost" type="button" data-action="toggle-custom">Chiudi</button>
+        </div>
+      </form>
+    </section>
 
     <h2 class="section-title">I tuoi trofei <span style="font-size:13px;color:var(--muted);font-weight:800">${earned.length}/${ACHIEVEMENTS.length}</span></h2>
     <div class="badge-strip">
@@ -293,13 +321,13 @@ function renderHome() {
 }
 
 // -------------------------------------------------------------------- quiz
-function startSession(mode = "misto", poolIds = null) {
+function startSession(mode = "misto", poolIds = null, size = LESSON_SIZE) {
   const state = store.getState();
   const level = store.getLevel().level;
   const pool = poolIds
     ? poolIds.map((id) => COUNTRY_BY_ID[id]).filter(Boolean)
     : COUNTRIES;
-  const questions = buildSession({ mode, level, mastery: state.mastery, pool });
+  const questions = buildSession({ mode, level, mastery: state.mastery, pool, size });
   if (!questions.length) {
     toast("Nessun paese da allenare. Riprova più tardi!");
     return;
@@ -314,6 +342,19 @@ function startSession(mode = "misto", poolIds = null) {
     levelBefore: level,
   };
   renderQuestion();
+}
+
+function updateCustomSizeLimit() {
+  const selected = new Set([...screens.home.querySelectorAll('[name="custom-continent"]:checked')].map((input) => input.value));
+  const available = COUNTRIES.filter((country) => selected.has(country.continent)).length;
+  const maximum = Math.min(LESSON_SIZE, available);
+  const input = $("#custom-size");
+  input.max = String(Math.max(1, maximum));
+  input.disabled = maximum === 0;
+  if (!maximum || Number(input.value) > maximum) input.value = String(maximum || 1);
+  $("#custom-size-help").textContent = maximum
+    ? `Da 1 a ${maximum} domande per le aree scelte.`
+    : "Scegli almeno un'area geografica.";
 }
 
 function heartsMarkup(hearts) {
@@ -705,6 +746,19 @@ document.addEventListener("click", (event) => {
   const action = event.target.closest("[data-action]")?.dataset.action;
   if (!action) return;
 
+  if (action === "toggle-custom") {
+    const config = $("#custom-config");
+    config.hidden = !config.hidden;
+    $('[data-action="toggle-custom"][aria-controls="custom-config"]')?.setAttribute("aria-expanded", String(!config.hidden));
+    if (config.hidden) $('[data-action="toggle-custom"][aria-controls="custom-config"]')?.focus();
+    else {
+      updateCustomSizeLimit();
+      config.querySelector('[name="custom-continent"]')?.focus({ preventScroll: true });
+      config.scrollIntoView({ block: "nearest" });
+    }
+    return;
+  }
+
   if (action === "hint") {
     const q = session?.questions[session.index];
     if (!q) return;
@@ -751,10 +805,28 @@ document.addEventListener("click", (event) => {
 });
 
 document.addEventListener("submit", (event) => {
+  if (event.target.id === "custom-form") {
+    event.preventDefault();
+    const selected = new Set([...event.target.querySelectorAll('[name="custom-continent"]:checked')].map((input) => input.value));
+    const pool = COUNTRIES.filter((country) => selected.has(country.continent));
+    if (!pool.length) {
+      toast("Scegli almeno un'area geografica per iniziare.");
+      return;
+    }
+    const kind = new FormData(event.target).get("custom-kind");
+    const mode = kind === "entrambi" ? "personalizzato" : kind;
+    const size = Math.min(Number($("#custom-size").value) || 1, pool.length, LESSON_SIZE);
+    startSession(mode, pool.map((country) => country.id), size);
+    return;
+  }
   if (event.target.id !== "answer-form") return;
   event.preventDefault();
   const input = $("#answer-input");
   checkCurrentAnswer(input?.value ?? "");
+});
+
+document.addEventListener("change", (event) => {
+  if (event.target.matches('[name="custom-continent"]')) updateCustomSizeLimit();
 });
 
 // Numeri 1-4 per scegliere al volo il tipo di allenamento dalla home.

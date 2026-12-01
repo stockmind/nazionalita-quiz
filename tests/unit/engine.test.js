@@ -97,6 +97,12 @@ test("la modalità paesi usa solo il nome del paese", () => {
   if (italia) assert.equal(italia.prompt, "Italia");
 });
 
+test("la modalità personalizzata mescola paesi e nazionalità senza domande sugli abitanti", () => {
+  const questions = buildSession({ mode: "personalizzato", level: 9, size: 5, pool: COUNTRIES.slice(0, 12), rng: () => 0.3 });
+  assert.equal(questions.length, 5);
+  assert.ok(questions.every((q) => ["paese_it_en", "nazionalita_it_en", "paese_en_nazionalita", "nazionalita_en_it"].includes(q.exerciseId)));
+});
+
 test("chi ha sbagliato ha priorità su chi ha già padroneggiato", () => {
   const pool = [COUNTRY_BY_ID.italia, COUNTRY_BY_ID.francia];
   const mastery = {

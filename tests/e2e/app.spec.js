@@ -138,6 +138,31 @@ test("le tre modalità partono con la domanda giusta", async ({ page }) => {
   }
 });
 
+test("il quiz su misura rispetta aree, quantità e argomento scelti", async ({ page }) => {
+  await openApp(page);
+  await page.getByRole("button", { name: /Su misura/i }).click();
+  for (const continent of ["Europa", "America", "Asia", "Africa"]) {
+    await page.getByLabel(continent).uncheck();
+  }
+  await expect(page.locator("#custom-size")).toHaveAttribute("max", "6");
+  await page.locator('[name="custom-kind"][value="paesi"]').check();
+  await page.locator("#custom-size").fill("3");
+  await page.getByTestId("custom-start").click();
+
+  const countryIds = [];
+  for (let i = 0; i < 3; i += 1) {
+    const question = await readQuestion(page);
+    countryIds.push(question.countryId);
+    expect(question.exerciseId).toBe("paese_it_en");
+    expect(COUNTRY_BY_ID[question.countryId].continent).toBe("Oceania");
+    await answerWith(page, question.answers[0]);
+    await page.getByTestId("next").click();
+  }
+
+  expect(new Set(countryIds).size).toBe(3);
+  await expect(page.getByTestId("score")).toContainText("3 su 3");
+});
+
 test("il pulsante di pronuncia legge la parola inglese", async ({ page }) => {
   await page.addInitScript(() => {
     window.__spoken = [];
