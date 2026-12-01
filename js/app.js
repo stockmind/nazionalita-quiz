@@ -6,6 +6,7 @@ import {
   levelInfo,
   xpForAnswer,
   MAX_HEARTS,
+  normalizeAnswer,
 } from "./engine.js";
 import { createStore, ACHIEVEMENTS, masteredCount } from "./store.js";
 
@@ -419,6 +420,21 @@ function checkCurrentAnswer(rawValue) {
   renderFeedback(q, outcome, xp);
 }
 
+function needsCapitalizationReminder(q, given) {
+  if (q.exerciseId === "nazionalita_en_it") return false;
+  const expected = q.answers.find((answer) => normalizeAnswer(answer) === normalizeAnswer(given));
+  if (!expected) return false;
+  const words = (value) => String(value).replace(/^the\s+/i, "").match(/\p{L}[\p{L}\p{M}]*/gu) ?? [];
+  const givenWords = words(given);
+  return words(expected).some((word, index) => {
+    const expectedFirst = [...word][0];
+    const givenFirst = [...(givenWords[index] ?? "")][0];
+    return expectedFirst === expectedFirst.toUpperCase()
+      && expectedFirst !== expectedFirst.toLowerCase()
+      && givenFirst === givenFirst?.toLowerCase();
+  });
+}
+
 function renderFeedback(q, outcome, xp) {
   const form = $("#answer-form");
   if (form) form.hidden = true;
@@ -448,6 +464,9 @@ function renderFeedback(q, outcome, xp) {
           ? `Risposta giusta: <b>${escapeHtml(outcome.expected)}</b>`
           : `La risposta giusta era <b>${escapeHtml(outcome.expected)}</b>${outcome.given ? ` · tu hai scritto “${escapeHtml(outcome.given)}”` : ""}`}
       </p>
+      ${outcome.ok && needsCapitalizationReminder(q, outcome.given)
+        ? '<p class="feedback-capitalization" data-testid="capitalization-tip">Piccola svista: in inglese i nomi dei paesi e le nazionalità si scrivono con la maiuscola.</p>'
+        : ""}
       <div class="feedback-pair" data-testid="explain">${explain}</div>
       <p class="feedback-pair-note" data-testid="explain-note">${
         isPeople

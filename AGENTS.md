@@ -118,6 +118,7 @@ Dopo ogni risposta `renderFeedback` mostra sempre:
 3. una nota di una riga che spiega la differenza;
 4. il consiglio mnemonico;
 5. i pulsanti 🔊 per ascoltare le parole inglesi.
+Se una risposta inglese è corretta ma una parola è scritta con iniziale minuscola, mostra un promemoria sulle maiuscole; non mostrarlo per le risposte in italiano.
 
 Se cambi il feedback, mantieni la coppia e la nota: sono il requisito didattico principale.
 
@@ -165,13 +166,13 @@ Chiave `nazioni-quest:v1`:
 - Bottoni con bordo inferiore 3D; focus visibile; `prefers-reduced-motion` rispettato.
 - Testi dinamici sempre con `escapeHtml` (le risposte digitate finiscono nel feedback).
 - Il feedback ha `role="status"`; il focus va sul pulsante "Continua"; il main riceve il focus al cambio schermata.
-- Contratti e2e: `data-testid` = `prompt-card`, `prompt`, `answer`, `check`, `hint`, `feedback`, `feedback-answer`, `explain`, `next`, `hearts`, `score`, `xp-gained`, `mistakes`. Non rinominarli senza aggiornare i test.
+- Contratti e2e: `data-testid` = `prompt-card`, `prompt`, `answer`, `check`, `hint`, `feedback`, `feedback-answer`, `capitalization-tip`, `explain`, `next`, `hearts`, `score`, `xp-gained`, `mistakes`. Non rinominarli senza aggiornare i test.
 - Il prompt ha `data-country`, `data-exercise`, `data-prompt-lang`; gli e2e li usano per calcolare la risposta attesa dal dataset.
 
 ## Test
 
 - Unit (`tests/unit`): integrità dati, normalizzazione (`Perù` = `Peru`, `the French` = `French`, apostrofi/trattini), esercizi e sblocco, selezione pesata, XP/livelli, store, streak, trofei, localStorage corrotto.
-- E2E (`tests/e2e`): home, risposta giusta/sbagliata + spiegazione, hint, 10/10 + persistenza al reload, modalità, risposta vuota, pronuncia (speechSynthesis stubbata), reset, ripasso errori, overflow mobile.
+- E2E (`tests/e2e`): home, risposta giusta/sbagliata + spiegazione, promemoria maiuscole, hint, 10/10 + persistenza al reload, modalità, risposta vuota, pronuncia (speechSynthesis stubbata), reset, ripasso errori, overflow mobile.
 - I test e2e girano contro `python3 -m http.server` avviato da Playwright; non serve un server già attivo.
 - Aggiungi un test per ogni comportamento nuovo; per i dati, estendi la tabella dei casi insidiosi invece di testare solo la lunghezza.
 

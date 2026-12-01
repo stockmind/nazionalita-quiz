@@ -7,6 +7,7 @@ Sito live: **https://quixin.netlify.app** · repository: **https://github.com/st
 - 135 paesi su tutti i continenti, con traduzione italiana, nazionalità inglese, forma plurale degli abitanti e un consiglio per ricordarseli.
 - 5 tipi di esercizio: paese IT→EN, nazionalità IT→EN, paese EN→nazionalità, nazionalità EN→IT, abitanti EN.
 - Dopo ogni risposta la spiegazione mostra **paese** e **nazionalità** affiancati, con la traduzione italiana.
+- Se una risposta inglese è giusta ma scritta in minuscolo, il quiz ricorda gentilmente di usare la maiuscola.
 - Pronuncia con un pulsante 🔊 su ogni parola inglese (voce inglese di sistema, `en-GB` preferita; nessun file audio da scaricare).
 - Gamification: XP, 9 livelli, serie giornaliera, 3 vite a lezione, 9 trofei, ripasso dilazionato, suggerimenti, suoni e coriandoli.
 - Interfaccia Duolingo-style, mobile-first, accessibile e senza dipendenze runtime.
@@ -33,7 +34,7 @@ npm run test:e2e     # end-to-end: flusso completo, persistenza, mobile
 npm run test:all     # tutto
 ```
 
-I test unitari verificano anche l'integrità del dataset: campi obbligatori, id unici, traduzioni "insidiose" (Dutch, Swiss, Filipino, Ivorian…), forme plurali irregolari, lunghezza e semplicità dei consigli. Gli e2e (18, desktop + mobile) coprono home, risposta giusta/sbagliata, spiegazione paese/nazionalità, suggerimento, 10/10, reload con persistenza, modalità, risposta vuota, pronuncia, azzeramento, ripasso degli errori e overflow su mobile.
+I test unitari verificano anche l'integrità del dataset: campi obbligatori, id unici, traduzioni "insidiose" (Dutch, Swiss, Filipino, Ivorian…), forme plurali irregolari, lunghezza e semplicità dei consigli. Gli e2e (20, desktop + mobile) coprono home, risposta giusta/sbagliata, spiegazione paese/nazionalità, promemoria sulle maiuscole, suggerimento, 10/10, reload con persistenza, modalità, risposta vuota, pronuncia, azzeramento, ripasso degli errori e overflow su mobile.
 
 ## Deploy su Netlify
 
@@ -125,7 +126,7 @@ Le nazionalità inglesi sono state confrontate con la voce Wikipedia *List of ad
 | Laos | Lao / the Lao | parola invariabile |
 | Myanmar | Burmese | il nome del paese è cambiato, la nazionalità no |
 
-Il controllo delle risposte ignora maiuscole, accenti, spazi doppi, apostrofi, trattini, punteggiatura e un eventuale "the" iniziale: un ragazzino non deve perdere punti per la digitazione. Le varianti davvero correnti (`Argentine`, `Nepalese`, `Burkinabe` senza accento…) sono accettate; i test rifiutano varianti duplicate o inutili.
+Il controllo delle risposte ignora maiuscole, accenti, spazi doppi, apostrofi, trattini, punteggiatura e un eventuale "the" iniziale: un ragazzino non deve perdere punti per la digitazione. Se una risposta inglese corretta è scritta con iniziali minuscole, il feedback ricorda che paesi e nazionalità vogliono la maiuscola; le risposte in italiano non mostrano il promemoria. Le varianti davvero correnti (`Argentine`, `Nepalese`, `Burkinabe` senza accento…) sono accettate; i test rifiutano varianti duplicate o inutili.
 
 ## Pronuncia
 

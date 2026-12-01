@@ -81,6 +81,17 @@ test("una risposta sbagliata mostra la correzione, il consiglio e toglie una vit
   await expect(page.getByTestId("explain-note")).toContainText(`${country.natEn}» è la nazionalità: la parola per una persona che viene da lì.`);
 });
 
+test("una risposta inglese tutta minuscola mostra il promemoria sulle maiuscole", async ({ page }) => {
+  await openApp(page);
+  await page.locator('[data-start="paesi"]').click();
+  const question = await readQuestion(page);
+
+  await answerWith(page, question.answers[0].toLowerCase());
+
+  await expect(page.getByTestId("feedback")).toContainText("Risposta giusta");
+  await expect(page.getByTestId("capitalization-tip")).toContainText("i nomi dei paesi e le nazionalità si scrivono con la maiuscola");
+});
+
 test("dieci risposte giuste, XP, trofeo e persistenza dopo il reload", async ({ page }) => {
   await openApp(page);
   await page.getByRole("button", { name: /Inizia la missione/i }).click();
