@@ -113,6 +113,11 @@ test("le nazionalità difficili sono tradotte correttamente", () => {
   }
 });
 
+test("i nomi italiani Malesia e Bangladesh hanno le forme corrette", () => {
+  assert.equal(COUNTRY_BY_ID.malaysia.it, "Malesia");
+  assert.equal(COUNTRY_BY_ID.bangladesh.natIt, "bangladese");
+});
+
 test("gli abitanti irregolari usano la forma corretta", () => {
   const expected = {
     France: "the French",
