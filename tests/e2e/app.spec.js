@@ -70,6 +70,15 @@ test("una risposta sbagliata mostra la correzione, il consiglio e toglie una vit
   await expect(feedback).toContainText("Ricorda");
   await expect(page.locator(".hearts .lost")).toHaveCount(1);
   await expect(page.getByTestId("hearts")).toHaveAttribute("aria-label", "2 vite su 3");
+
+  // La spiegazione distingue sempre il paese dalla nazionalità.
+  const country = COUNTRY_BY_ID[question.countryId];
+  const explain = page.getByTestId("explain");
+  await expect(explain).toContainText("Paese");
+  await expect(explain).toContainText("Nazionalità");
+  await expect(explain).toContainText(country.en);
+  await expect(explain).toContainText(country.natEn);
+  await expect(page.getByTestId("explain-note")).toContainText(`${country.natEn}» è la nazionalità: la parola per una persona che viene da lì.`);
 });
 
 test("dieci risposte giuste, XP, trofeo e persistenza dopo il reload", async ({ page }) => {
@@ -109,9 +118,48 @@ test("le tre modalità partono con la domanda giusta", async ({ page }) => {
     if (mode === "paesi") expect(question.exerciseId).toBe("paese_it_en");
     if (mode === "nazionalita") expect(["nazionalita_it_en", "paese_en_nazionalita", "nazionalita_en_it"]).toContain(question.exerciseId);
 
+    // Il pulsante di pronuncia compare solo se il prompt è già in inglese.
+    const lang = await page.getByTestId("prompt-card").getAttribute("data-prompt-lang");
+    await expect(page.getByTestId("prompt-card").locator(".speak-btn")).toHaveCount(lang === "en" ? 1 : 0);
+
     await page.getByRole("button", { name: /Esci dalla lezione/i }).click();
     await expect(page.locator("#screen-home")).toBeVisible();
   }
+});
+
+test("il pulsante di pronuncia legge la parola inglese", async ({ page }) => {
+  await page.addInitScript(() => {
+    window.__spoken = [];
+    const fake = {
+      getVoices: () => [{ name: "Test English", lang: "en-GB" }],
+      speak: (utterance) => window.__spoken.push({ text: utterance.text, lang: utterance.lang }),
+      cancel: () => {},
+    };
+    Object.defineProperty(window, "speechSynthesis", { value: fake, configurable: true });
+    Object.defineProperty(window, "SpeechSynthesisUtterance", {
+      value: class {
+        constructor(text) {
+          this.text = text;
+        }
+      },
+      configurable: true,
+    });
+  });
+
+  await openApp(page);
+  await page.locator('[data-start="paesi"]').click();
+  const question = await readQuestion(page);
+  await answerWith(page, "x");
+
+  const speak = page.getByTestId("explain").getByRole("button", { name: /Ascolta/ }).first();
+  await speak.click();
+  await expect(page.getByTestId("feedback")).toBeVisible();
+
+  const spoken = await page.evaluate(() => window.__spoken);
+  const country = COUNTRY_BY_ID[question.countryId];
+  expect(spoken).toHaveLength(1);
+  expect(spoken[0].text).toBe(country.en);
+  expect(spoken[0].lang).toMatch(/^en/);
 });
 
 test("la risposta vuota non fa perdere vite", async ({ page }) => {

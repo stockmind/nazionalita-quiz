@@ -2,8 +2,12 @@
 
 Quiz statico e gamificato per imparare in inglese i **paesi** e le **nazionalità**, pensato per una verifica di prima media ma utile a chiunque. Nessun server, nessun account: i progressi restano nel browser.
 
+Sito live: **https://quixin.netlify.app** · repository: **https://github.com/stockmind/nazionalita-quiz**
+
 - 135 paesi su tutti i continenti, con traduzione italiana, nazionalità inglese, forma plurale degli abitanti e un consiglio per ricordarseli.
 - 5 tipi di esercizio: paese IT→EN, nazionalità IT→EN, paese EN→nazionalità, nazionalità EN→IT, abitanti EN.
+- Dopo ogni risposta la spiegazione mostra **paese** e **nazionalità** affiancati, con la traduzione italiana.
+- Pronuncia con un pulsante 🔊 su ogni parola inglese (voce inglese di sistema, `en-GB` preferita; nessun file audio da scaricare).
 - Gamification: XP, 9 livelli, serie giornaliera, 3 vite a lezione, 9 trofei, ripasso dilazionato, suggerimenti, suoni e coriandoli.
 - Interfaccia Duolingo-style, mobile-first, accessibile e senza dipendenze runtime.
 - Test unitari (Node) ed end-to-end (Playwright, desktop + mobile).
@@ -29,17 +33,19 @@ npm run test:e2e     # end-to-end: flusso completo, persistenza, mobile
 npm run test:all     # tutto
 ```
 
-I test unitari verificano anche l'integrità del dataset: campi obbligatori, id unici, traduzioni "insidiose" (Dutch, Swiss, Filipino, Ivorian…) e forme plurali irregolari. Gli e2e coprono home, risposta giusta/sbagliata, suggerimento, 10/10, reload con persistenza, modalità, risposta vuota, azzeramento, ripasso degli errori e overflow su mobile.
+I test unitari verificano anche l'integrità del dataset: campi obbligatori, id unici, traduzioni "insidiose" (Dutch, Swiss, Filipino, Ivorian…), forme plurali irregolari, lunghezza e semplicità dei consigli. Gli e2e (18, desktop + mobile) coprono home, risposta giusta/sbagliata, spiegazione paese/nazionalità, suggerimento, 10/10, reload con persistenza, modalità, risposta vuota, pronuncia, azzeramento, ripasso degli errori e overflow su mobile.
 
 ## Deploy su Netlify
 
-Il sito è già pronto: `netlify.toml` dichiara `publish = "."` e nessun comando di build.
+Il sito è già pronto: `netlify.toml` dichiara `publish = "."` e nessun comando di build. Il repository è collegato a Netlify: ogni push su `main` aggiorna <https://quixin.netlify.app>.
+
+Per ricrearlo da zero:
 
 **Opzione A — da Git (consigliata)**
 1. Su Netlify: *Add new site → Import an existing project*.
 2. Scegli GitHub e il repository `nazionalita-quiz`.
 3. Build command: vuoto. Publish directory: `.` (sono già in `netlify.toml`).
-4. Deploy. Ogni push aggiorna il sito.
+4. Deploy.
 
 **Opzione B — da terminale**
 
@@ -49,8 +55,6 @@ npx netlify-cli deploy --prod --dir .
 
 **Opzione C — drag & drop**: trascina la cartella del progetto su <https://app.netlify.com/drop> (escludi `node_modules` e `test-results`).
 
-Dopo il deploy conviene impostare un nome semplice, ad esempio `nazioni-quest.netlify.app`.
-
 ## Come è fatto
 
 ```text
@@ -59,10 +63,19 @@ css/styles.css        stile completo (mobile-first, temi soft)
 js/data.js            dataset: un oggetto per paese + consiglio
 js/engine.js          normalizzazione risposte, esercizi, selezione, XP
 js/store.js           localStorage: XP, serie, padronanza, trofei
-js/app.js             schermate e flusso del gioco
+js/app.js             schermate e flusso del gioco, pronuncia
 tests/unit/           node:test
 tests/e2e/            Playwright
+AGENTS.md             contesto operativo per agenti che riprendono il progetto
 ```
+
+### Lessico: paese o nazionalità?
+
+- **Italy / Italia** è il **paese**, cioè il posto.
+- **Italian / italiano** è la **nazionalità**, la parola per una persona che viene da lì (e anche l'aggettivo: *Italian food*).
+- **Italians / the Italians** sono gli **abitanti**, al plurale.
+
+Il quiz tiene separate le tre cose: gli esercizi "Paese" chiedono il nome del posto, quelli "Nazionalità" chiedono la parola per chi viene da lì, "Abitanti" (dal livello 3) chiede il plurale. Dopo ogni risposta la spiegazione mostra sempre la coppia completa, così il bambino non confonde *Italy* con *Italian*.
 
 ### Aggiungere un paese
 
@@ -71,17 +84,17 @@ Basta un oggetto in `js/data.js`:
 ```js
 {
   id: "sanmarino", it: "San Marino", en: "San Marino",
-  natIt: "sammarinese", natEn: "Sammarinese", peopleEn: "Sammarinese",
+  natIt: "sammarinese", natEn: "Sammarinese", peopleEn: "the Sammarinese",
   flag: "🇸🇲", continent: "Europa",
-  tip: "San Marino → Sammarinese: -ese invariabile, come Maltese.",
+  tip: "San Marino → Sammarinese: -ese non cambia mai. Attento alla doppia M.",
 }
 ```
 
-Campi opzionali: `enAlt`, `natEnAlt`, `natItAlt`, `peopleEnAlt` (varianti accettate come risposta). Il test dei dati segnala subito campi mancanti o duplicati.
+Campi opzionali: `enAlt`, `natEnAlt`, `natItAlt`, `peopleEnAlt` (varianti accettate come risposta). Il test dei dati segnala subito campi mancanti, varianti duplicate o consigli troppo lunghi.
 
 ### Aggiungere un tipo di esercizio
 
-Gli esercizi sono un registro in `js/engine.js`. Un nuovo tipo è un oggetto con `id`, `mode`, `minLevel`, `question`, `prompt(country)`, `sub(country)` e `answers(country)`; va aggiunto anche a `MODE_EXERCISES`. L'interfaccia è generica e lo mostra senza altre modifiche.
+Gli esercizi sono un registro in `js/engine.js`. Un nuovo tipo è un oggetto con `id`, `mode`, `minLevel`, `question`, `promptLang`, `prompt(country)`, `sub(country)` e `answers(country)`; va aggiunto anche a `MODE_EXERCISES`. L'interfaccia è generica e lo mostra senza altre modifiche. `promptLang` (`it` o `en`) decide se mostrare il pulsante di pronuncia sul prompt.
 
 ### Come funziona il ripasso
 
@@ -89,7 +102,7 @@ Ogni risposta aggiorna una "scatola" da 0 a 5 e una data di scadenza (0, 1, 2, 4
 
 ## Dati e verifica
 
-Le nazionalità inglesi sono state confrontate con la voce Wikipedia *List of adjectival and demonymic forms for countries and nations* e con Wiktionary (EN/IT); gli aggettivi italiani dubbi sono stati controllati su Treccani e Wikizionario. Casi particolari coperti dai test:
+Le nazionalità inglesi sono state confrontate con la voce Wikipedia *List of adjectival and demonymic forms for countries and nations* e con Wiktionary (EN/IT); gli aggettivi italiani dubbi sono stati controllati su Treccani e Wikizionario (per esempio *srilankese*, *emiratino*, *botswano*, *ivoriano*). Tutti i 135 consigli sono stati riletti per essere brevi (massimo 130 caratteri), in italiano semplice e senza termini tecnici come "invariabile". Casi particolari coperti dai test:
 
 | Paese | Nazionalità | Perché è insidioso |
 | --- | --- | --- |
@@ -108,12 +121,23 @@ Le nazionalità inglesi sono state confrontate con la voce Wikipedia *List of ad
 | Nepal | Nepali / Nepalese | due forme valide |
 | Argentina | Argentinian / Argentine | due forme valide |
 | UAE | Emirati | non "Emiratian" |
+| Botswana | Botswanan / Batswana | aggettivo ≠ abitanti |
+| Laos | Lao / the Lao | parola invariabile |
+| Myanmar | Burmese | il nome del paese è cambiato, la nazionalità no |
 
-Il controllo delle risposte ignora maiuscole, accenti, spazi doppi, apostrofi, trattini, punteggiatura e un eventuale "the" iniziale: un ragazzino non deve perdere punti per la digitazione.
+Il controllo delle risposte ignora maiuscole, accenti, spazi doppi, apostrofi, trattini, punteggiatura e un eventuale "the" iniziale: un ragazzino non deve perdere punti per la digitazione. Le varianti davvero correnti (`Argentine`, `Nepalese`, `Burkinabe` senza accento…) sono accettate; i test rifiutano varianti duplicate o inutili.
+
+## Pronuncia
+
+Il pulsante 🔊 usa la **Web Speech API** del browser con una voce inglese installata nel sistema (`en-GB` preferita, poi `en-US`). Non ci sono file audio nel repository e non c'è un servizio di sintesi nostro: la qualità dipende dalle voci presenti sul dispositivo. Se il dispositivo non ha voci inglesi, il pulsante resta silenzioso; il resto del quiz funziona normalmente. Il pulsante compare sul prompt solo quando la parola mostrata è già in inglese, così non rivela la risposta.
 
 ## Privacy
 
-Tutto è locale: nessuna richiesta di rete a parte il font opzionale di Google Fonts. I progressi stanno in `localStorage` sotto la chiave `nazioni-quest:v1` e si cancellano da *I miei progressi → Azzera*.
+Tutto è locale: nessuna richiesta di rete a parte il font opzionale di Google Fonts. I progressi stanno in `localStorage` sotto la chiave `nazioni-quest:v1` e si cancellano da *I miei progressi → Azzera*. La pronuncia usa le voci del browser/sistema, non un servizio nostro.
+
+## Per chi lavora al codice
+
+Leggi [AGENTS.md](AGENTS.md): contiene obiettivo, target, scelte tecnologiche, mappa dei file, regole sui contenuti, schema dei dati, test e deploys. È il punto di partenza per un agente o uno sviluppatore che riprende il progetto.
 
 ## Licenza
 

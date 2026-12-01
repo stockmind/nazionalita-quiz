@@ -229,6 +229,24 @@ main { flex: 1; }
   font-weight: 700;
 }
 
+.hero-example {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  margin: 0 auto 16px;
+}
+.hero-example span {
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: #f4f7ff;
+  border: 2px solid var(--line);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--muted);
+}
+.hero-example b { color: var(--ink); font-weight: 900; }
+
 .home-side { display: grid; gap: 12px; }
 
 .panel { padding: 18px; }
@@ -477,6 +495,7 @@ main { flex: 1; }
 }
 
 .prompt-card {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -486,6 +505,39 @@ main { flex: 1; }
   border-radius: 22px;
   background: linear-gradient(180deg, #f7fbff, #eef7ff);
   border: 2px dashed #cdeaff;
+}
+
+.speak-btn {
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 2px solid var(--line);
+  border-radius: 50%;
+  background: #fff;
+  color: var(--blue-dark);
+  box-shadow: 0 2px 0 var(--line);
+  cursor: pointer;
+  vertical-align: middle;
+}
+.speak-btn:hover { background: var(--blue-soft); }
+.speak-btn:active { transform: translateY(2px); box-shadow: none; }
+.speak-btn:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+
+.prompt-card > .speak-btn {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: 40px;
+  height: 40px;
+}
+
+.feedback-pair .speak-btn {
+  width: 30px;
+  height: 30px;
+  margin-left: 4px;
 }
 
 .prompt-flag { font-size: clamp(38px, 11vw, 54px); line-height: 1; }
@@ -584,6 +636,36 @@ main { flex: 1; }
   overflow-wrap: anywhere;
 }
 .feedback-answer b { font-weight: 900; }
+
+.feedback-pair {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+.feedback-pair span {
+  padding: 7px 10px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.65);
+  font-size: 13.5px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.feedback-pair em {
+  font-style: normal;
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-right: 4px;
+}
+.feedback-pair b { font-weight: 900; }
+.feedback-pair-note {
+  margin: 0 0 10px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--muted);
+}
 
 .feedback-tip {
   font-size: 13.5px;
@@ -755,6 +837,7 @@ main { flex: 1; }
   .mode-icon { width: 52px; height: 52px; }
   .quiz-card { padding: 28px 26px; }
   .achievement-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .feedback-pair { grid-template-columns: 1fr 1fr; }
 }
 
 @media (max-width: 359px) {

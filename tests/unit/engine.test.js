@@ -62,6 +62,18 @@ test("gli esercizi si sbloccano con il livello", () => {
   assert.deepEqual(paesi.map((e) => e.id), ["paese_it_en"]);
 });
 
+test("ogni esercizio dichiara se il prompt è italiano o inglese", () => {
+  for (const exercise of EXERCISES) {
+    assert.ok(["it", "en"].includes(exercise.promptLang), `${exercise.id}: promptLang mancante`);
+  }
+  const byId = Object.fromEntries(EXERCISES.map((e) => [e.id, e.promptLang]));
+  assert.equal(byId.paese_it_en, "it");
+  assert.equal(byId.nazionalita_it_en, "it");
+  assert.equal(byId.paese_en_nazionalita, "en");
+  assert.equal(byId.nazionalita_en_it, "en");
+  assert.equal(byId.abitanti_en, "en");
+});
+
 test("costruisce 10 domande con paesi unici e campi completi", () => {
   const questions = buildSession({ rng: () => 0.42 });
   assert.equal(questions.length, 10);
@@ -73,6 +85,7 @@ test("costruisce 10 domande con paesi unici e campi completi", () => {
     assert.ok(question.answers.length >= 1);
     assert.ok(question.hint.startsWith("Inizia con"));
     assert.ok(question.tip.length > 20);
+    assert.ok(["it", "en"].includes(question.promptLang));
     assert.ok(EXERCISES.some((e) => e.id === question.exerciseId));
   }
 });

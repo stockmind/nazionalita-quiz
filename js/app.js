@@ -23,9 +23,9 @@ const screens = {
 };
 
 const MODES = {
-  misto: { icon: "🎲", title: "Misto", desc: "Un po' di tutto, come alla verifica" },
-  paesi: { icon: "🗺️", title: "Paesi", desc: "Dal nome italiano all'inglese" },
-  nazionalita: { icon: "🧑‍🤝‍🧑", title: "Nazionalità", desc: "Aggettivi e abitanti" },
+  misto: { icon: "🎲", title: "Misto", desc: "Paesi e nazionalità insieme" },
+  paesi: { icon: "🗺️", title: "Paesi", desc: "Il nome del paese in inglese" },
+  nazionalita: { icon: "🧑‍🤝‍🧑", title: "Nazionalità", desc: "Il nome di chi viene dal paese" },
   ripasso: { icon: "🔁", title: "Ripasso", desc: "Le cose che hai sbagliato" },
 };
 
@@ -95,6 +95,67 @@ function confetti(count = 12) {
   }
 }
 
+const SPEAKER_SVG = `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4V5Z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg>`;
+
+// Pronuncia: voce inglese di sistema (en-GB preferita), nessun servizio esterno.
+const speechOk =
+  typeof window !== "undefined" &&
+  "speechSynthesis" in window &&
+  "SpeechSynthesisUtterance" in window;
+let englishVoice = null;
+
+function refreshVoices() {
+  if (!speechOk) return;
+  try {
+    const voices = window.speechSynthesis.getVoices() ?? [];
+    englishVoice =
+      voices.find((voice) => /Google UK English/i.test(voice.name)) ??
+      voices.find((voice) => /^en[-_]GB/i.test(voice.lang)) ??
+      voices.find((voice) => /Google US English/i.test(voice.name)) ??
+      voices.find((voice) => /^en[-_]US/i.test(voice.lang)) ??
+      voices.find((voice) => /^en/i.test(voice.lang)) ??
+      null;
+  } catch {
+    englishVoice = null;
+  }
+}
+
+if (speechOk) {
+  refreshVoices();
+  window.speechSynthesis.onvoiceschanged = refreshVoices;
+}
+
+function speak(text) {
+  if (!speechOk) {
+    toast("La pronuncia non è disponibile su questo dispositivo.");
+    return;
+  }
+  const clean = String(text).replace(/^the /i, "").trim();
+  if (!clean) return;
+  try {
+    if (!englishVoice) refreshVoices();
+    const utterance = new SpeechSynthesisUtterance(clean);
+    if (englishVoice) utterance.voice = englishVoice;
+    utterance.lang = englishVoice?.lang || "en-GB";
+    utterance.rate = 0.9;
+    utterance.pitch = 1;
+    utterance.onerror = (event) => {
+      if (event.error !== "interrupted" && event.error !== "canceled") {
+        toast("Pronuncia non disponibile. Riprova.");
+      }
+    };
+    window.speechSynthesis.cancel();
+    window.speechSynthesis.speak(utterance);
+  } catch {
+    toast("Pronuncia non disponibile. Riprova.");
+  }
+}
+
+function speakButton(text, label = "Ascolta la pronuncia") {
+  if (!speechOk) return "";
+  return `<button class="speak-btn" type="button" data-speak="${escapeHtml(text)}" aria-label="${escapeHtml(label)}: ${escapeHtml(text)}" title="${escapeHtml(label)}">${SPEAKER_SVG}</button>`;
+}
+
 let audioCtx;
 function playTone(ok) {
   if (!soundOn) return;
@@ -156,7 +217,11 @@ function renderHome() {
         ${MASCOT}
         <p class="eyebrow">Missione inglese</p>
         <h1>Paesi &amp; <em>nazionalità</em></h1>
-        <p class="lead">Allena i nomi dei paesi e delle nazionalità in inglese. Dieci domande, suggerimenti e XP a ogni risposta giusta.</p>
+        <p class="lead">Due cose diverse da imparare: il nome del paese e il nome di chi ci vive. Dieci domande, suggerimenti e XP a ogni risposta giusta.</p>
+        <div class="hero-example" aria-label="Esempio">
+          <span><b>Italy</b> = il paese</span>
+          <span><b>Italian</b> = chi viene dall'Italia</span>
+        </div>
         <button class="btn btn-primary btn-xl" type="button" data-start="misto">
           Inizia la missione <span aria-hidden="true">→</span>
         </button>
@@ -274,7 +339,8 @@ function renderQuestion() {
 
       <section class="quiz-card card">
         <p class="question">${escapeHtml(q.question)} · ${number}/${total}</p>
-        <div class="prompt-card" data-testid="prompt-card" data-country="${escapeHtml(q.countryId)}" data-exercise="${escapeHtml(q.exerciseId)}">
+        <div class="prompt-card" data-testid="prompt-card" data-country="${escapeHtml(q.countryId)}" data-exercise="${escapeHtml(q.exerciseId)}" data-prompt-lang="${escapeHtml(q.promptLang)}">
+          ${q.promptLang === "en" ? speakButton(q.prompt, "Ascolta la parola inglese") : ""}
           <span class="prompt-flag" aria-hidden="true">${q.flag}</span>
           <span class="prompt" data-testid="prompt">${escapeHtml(q.prompt)}</span>
           <span class="prompt-sub">${escapeHtml(q.sub)}</span>
@@ -357,6 +423,13 @@ function renderFeedback(q, outcome, xp) {
   const form = $("#answer-form");
   if (form) form.hidden = true;
   $(".hint-row")?.setAttribute("hidden", "");
+  const country = COUNTRY_BY_ID[q.countryId];
+  const isPeople = q.exerciseId === "abitanti_en";
+  const explain = isPeople
+    ? `<span><em>Paese</em> <b>${escapeHtml(country.en)}</b> (${escapeHtml(country.it)}) ${speakButton(country.en)}</span>
+       <span><em>Abitanti</em> <b>${escapeHtml(country.peopleEn)}</b> ${speakButton(country.peopleEn)}</span>`
+    : `<span><em>Paese</em> <b>${escapeHtml(country.en)}</b> (${escapeHtml(country.it)}) ${speakButton(country.en)}</span>
+       <span><em>Nazionalità</em> <b>${escapeHtml(country.natEn)}</b> (${escapeHtml(country.natIt)}) ${speakButton(country.natEn)}</span>`;
   $("#feedback-slot").innerHTML = `
     <div class="feedback ${outcome.ok ? "ok" : "ko"}" data-testid="feedback" role="status">
       <div class="feedback-head">
@@ -375,6 +448,12 @@ function renderFeedback(q, outcome, xp) {
           ? `Risposta giusta: <b>${escapeHtml(outcome.expected)}</b>`
           : `La risposta giusta era <b>${escapeHtml(outcome.expected)}</b>${outcome.given ? ` · tu hai scritto “${escapeHtml(outcome.given)}”` : ""}`}
       </p>
+      <div class="feedback-pair" data-testid="explain">${explain}</div>
+      <p class="feedback-pair-note" data-testid="explain-note">${
+        isPeople
+          ? `«${escapeHtml(country.peopleEn)}» sono gli abitanti: le persone che vivono nel paese.`
+          : `«${escapeHtml(country.natEn)}» è la nazionalità: la parola per una persona che viene da lì.`
+      }</p>
       <p class="feedback-tip"><b>💡 Ricorda:</b> ${escapeHtml(q.tip)}</p>
       <button class="btn ${outcome.ok ? "btn-primary" : "btn-blue"}" type="button" data-action="next" data-testid="next">
         ${session.hearts <= 0 || session.index + 1 >= session.questions.length ? "Vedi il risultato" : "Continua"}
@@ -583,6 +662,13 @@ function renderStats() {
 
 // ------------------------------------------------------------- interazioni
 document.addEventListener("click", (event) => {
+  const speakEl = event.target.closest("[data-speak]");
+  if (speakEl) {
+    event.preventDefault();
+    speak(speakEl.dataset.speak);
+    return;
+  }
+
   const nav = event.target.closest("[data-nav]");
   if (nav) {
     if (session && !screens.quiz.hidden) session = null;

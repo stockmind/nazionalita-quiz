@@ -61,9 +61,10 @@ export const EXERCISES = [
     mode: "paesi",
     minLevel: 1,
     label: "Paese: italiano → inglese",
-    question: "Come si scrive in inglese?",
+    question: "Come si scrive in inglese il nome del paese?",
     prompt: (c) => c.it,
-    sub: () => "Paese",
+    promptLang: "it",
+    sub: () => "Il paese",
     answers: (c) => [c.en, ...(c.enAlt ?? [])],
   },
   {
@@ -71,9 +72,10 @@ export const EXERCISES = [
     mode: "nazionalita",
     minLevel: 1,
     label: "Nazionalità: italiano → inglese",
-    question: "Come si dice in inglese?",
+    question: "Come si dice in inglese la nazionalità?",
     prompt: (c) => c.natIt,
-    sub: () => "Nazionalità",
+    promptLang: "it",
+    sub: () => "La nazionalità",
     answers: (c) => [c.natEn, ...(c.natEnAlt ?? [])],
   },
   {
@@ -83,7 +85,8 @@ export const EXERCISES = [
     label: "Paese inglese → nazionalità",
     question: "Che nazionalità ha chi vive qui?",
     prompt: (c) => c.en,
-    sub: () => "Country",
+    promptLang: "en",
+    sub: () => "Il paese",
     answers: (c) => [c.natEn, ...(c.natEnAlt ?? [])],
   },
   {
@@ -91,9 +94,10 @@ export const EXERCISES = [
     mode: "nazionalita",
     minLevel: 2,
     label: "Nazionalità: inglese → italiano",
-    question: "Come si dice in italiano?",
+    question: "Come si dice in italiano questa nazionalità?",
     prompt: (c) => c.natEn,
-    sub: () => "Nationality",
+    promptLang: "en",
+    sub: () => "La nazionalità",
     answers: (c) => [c.natIt, ...(c.natItAlt ?? [])],
   },
   {
@@ -101,9 +105,10 @@ export const EXERCISES = [
     mode: "misto",
     minLevel: 3,
     label: "Gli abitanti in inglese",
-    question: "Come si chiamano gli abitanti in inglese?",
+    question: "Come si chiamano in inglese gli abitanti?",
     prompt: (c) => c.en,
-    sub: () => "People",
+    promptLang: "en",
+    sub: () => "Gli abitanti",
     answers: (c) => [c.peopleEn, ...(c.peopleEnAlt ?? [])],
   },
 ];
@@ -185,9 +190,11 @@ function chooseExercise(mode, level, previousId, rng) {
   if (previousId && allowed.some((e) => e.id === previousId) && rng() < 0.4) {
     return allowed.find((e) => e.id === previousId);
   }
-  // Gli "abitanti" sono un bonus raro: compaiono ogni tanto, non a ogni domanda.
+  // Gli "abitanti" sono un bonus: circa una domanda su sette, solo dal livello 3.
+  const people = allowed.find((e) => e.id === "abitanti_en");
+  if (people && rng() < 0.15) return people;
   const core = allowed.filter((e) => e.id !== "abitanti_en");
-  const pickFrom = core.length && rng() < 0.85 ? core : allowed;
+  const pickFrom = core.length ? core : allowed;
   return pickFrom[Math.floor(rng() * pickFrom.length)];
 }
 
@@ -233,6 +240,7 @@ export function makeQuestion(country, exercise) {
     exerciseId: exercise.id,
     question: exercise.question,
     prompt: exercise.prompt(country),
+    promptLang: exercise.promptLang,
     sub: exercise.sub(country),
     flag: country.flag,
     answers,

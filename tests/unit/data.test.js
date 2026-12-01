@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { COUNTRIES, COUNTRY_BY_ID, CONTINENTS } from "../../js/data.js";
+import { normalizeAnswer } from "../../js/engine.js";
 
 const REQUIRED = ["id", "it", "en", "natIt", "natEn", "peopleEn", "flag", "continent", "tip"];
 
@@ -42,13 +43,39 @@ test("gli aggettivi inglesi sono puliti (ASCII, maiuscola, senza 'the')", () => 
   }
 });
 
-test("le varianti non duplicano la risposta principale", () => {
-  const fields = ["enAlt", "natEnAlt", "natItAlt", "peopleEnAlt"];
+test("i consigli sono brevi, in italiano semplice e senza gergo", () => {
   for (const country of COUNTRIES) {
-    for (const field of fields) {
-      for (const alt of country[field] ?? []) {
-        assert.ok(alt.trim(), `${country.id}: variante vuota in ${field}`);
+    assert.ok(country.tip.length <= 130, `${country.id}: tip troppo lungo (${country.tip.length})`);
+    assert.ok(!/invariabile/i.test(country.tip), `${country.id}: usa «invariabile»`);
+    assert.ok(!/\s{2,}/.test(country.tip), `${country.id}: doppio spazio nel tip`);
+    assert.equal(country.tip, country.tip.trim(), `${country.id}: spazi ai bordi del tip`);
+  }
+});
+
+test("le nazionalità italiane sono minuscole e senza barre", () => {
+  for (const country of COUNTRIES) {
+    assert.match(country.natIt, /^[\p{Ll}]+$/u, `${country.id}: natIt "${country.natIt}"`);
+    assert.ok(country.natIt !== country.it.toLowerCase(), `${country.id}: natIt uguale al paese`);
+  }
+});
+
+test("le varianti non duplicano la risposta principale", () => {
+  const groups = [
+    ["en", "enAlt"],
+    ["natEn", "natEnAlt"],
+    ["natIt", "natItAlt"],
+    ["peopleEn", "peopleEnAlt"],
+  ];
+  for (const country of COUNTRIES) {
+    for (const [primaryField, altField] of groups) {
+      const primary = normalizeAnswer(country[primaryField]);
+      const variants = country[altField] ?? [];
+      for (const alt of variants) {
+        assert.ok(alt.trim(), `${country.id}: variante vuota in ${altField}`);
+        assert.notEqual(normalizeAnswer(alt), primary, `${country.id}: variante inutile "${alt}"`);
       }
+      const normalized = variants.map(normalizeAnswer);
+      assert.equal(new Set(normalized).size, normalized.length, `${country.id}: varianti duplicate in ${altField}`);
     }
   }
 });

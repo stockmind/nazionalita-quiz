@@ -15,7 +15,7 @@ export const COUNTRIES = [
   {
     id: "francia", it: "Francia", en: "France", natIt: "francese", natEn: "French",
     peopleEn: "the French", flag: "🇫🇷", continent: "Europa",
-    tip: "France → French: la -ce diventa -ch. «French» non cambia mai: the French, French food.",
+    tip: "France → French: la -ce diventa -ch e la A diventa E. «French» non cambia mai: the French. È anche la lingua.",
   },
   {
     id: "germania", it: "Germania", en: "Germany", natIt: "tedesco", natEn: "German",
@@ -25,32 +25,32 @@ export const COUNTRIES = [
   {
     id: "spagna", it: "Spagna", en: "Spain", natIt: "spagnolo", natEn: "Spanish",
     peopleEn: "the Spanish", flag: "🇪🇸", continent: "Europa",
-    tip: "Spain → Spanish: finale -ish, come «fish». «Spanish» è anche la lingua.",
+    tip: "Spain → Spanish: la I si sposta dopo la N e si aggiunge -ish, come «fish». È anche la lingua.",
   },
   {
     id: "portogallo", it: "Portogallo", en: "Portugal", natIt: "portoghese", natEn: "Portuguese",
     peopleEn: "the Portuguese", flag: "🇵🇹", continent: "Europa",
-    tip: "Portugal → Portuguese: finale -ese. Le parole in -ese non cambiano mai al plurale.",
+    tip: "Portugal → Portuguese: la finale -al diventa -uese. Le parole in -ese non cambiano mai.",
   },
   {
     id: "regno-unito", it: "Regno Unito", en: "United Kingdom", natIt: "britannico", natEn: "British",
-    enAlt: ["UK", "Great Britain"], peopleEn: "the British", flag: "🇬🇧", continent: "Europa",
-    tip: "Il Regno Unito è British; «English» vale solo per l'Inghilterra. the British, mai «the Britishes».",
+    enAlt: ["UK"], peopleEn: "the British", flag: "🇬🇧", continent: "Europa",
+    tip: "Il Regno Unito è British; «English» vale solo per l'Inghilterra. «The British», mai «the Britishes».",
   },
   {
     id: "irlanda", it: "Irlanda", en: "Ireland", natIt: "irlandese", natEn: "Irish",
     peopleEn: "the Irish", flag: "🇮🇪", continent: "Europa",
-    tip: "Ireland → Irish: finale -ish, come Spanish. the Irish, non «the Irishes».",
+    tip: "Ireland → Irish: togli -land e aggiungi -ish. «The Irish» sono gli irlandesi.",
   },
   {
     id: "paesi-bassi", it: "Paesi Bassi", en: "Netherlands", natIt: "olandese", natEn: "Dutch",
-    enAlt: ["the Netherlands", "Holland"], natItAlt: ["neerlandese"], peopleEn: "the Dutch", flag: "🇳🇱", continent: "Europa",
+    natItAlt: ["neerlandese"], peopleEn: "the Dutch", flag: "🇳🇱", continent: "Europa",
     tip: "Eccezione famosa: i Paesi Bassi sono Dutch, non «Netherlandish». Ricorda «Deutsch»: stessa radice.",
   },
   {
     id: "belgio", it: "Belgio", en: "Belgium", natIt: "belga", natEn: "Belgian",
     peopleEn: "Belgians", flag: "🇧🇪", continent: "Europa",
-    tip: "Belgium → Belgian: -ium → -ian, come «music» → «musician».",
+    tip: "Belgium → Belgian: togli -ium e aggiungi -ian.",
   },
   {
     id: "svizzera", it: "Svizzera", en: "Switzerland", natIt: "svizzero", natEn: "Swiss",
@@ -65,17 +65,17 @@ export const COUNTRIES = [
   {
     id: "danimarca", it: "Danimarca", en: "Denmark", natIt: "danese", natEn: "Danish",
     peopleEn: "the Danes", flag: "🇩🇰", continent: "Europa",
-    tip: "Il paese è Denmark, l'aggettivo Danish, ma una persona è a Dane (plurale Danes).",
+    tip: "Il paese è Denmark, la nazionalità è Danish, ma una persona è a Dane (plurale Danes).",
   },
   {
     id: "svezia", it: "Svezia", en: "Sweden", natIt: "svedese", natEn: "Swedish",
     peopleEn: "the Swedes", flag: "🇸🇪", continent: "Europa",
-    tip: "Sweden → Swedish, ma una persona è a Swede. Pensa a «Swede» + «-ish».",
+    tip: "Sweden → Swedish; una persona è a Swede. Il paese finisce in -en, la nazionalità in -ish.",
   },
   {
     id: "norvegia", it: "Norvegia", en: "Norway", natIt: "norvegese", natEn: "Norwegian",
     peopleEn: "Norwegians", flag: "🇳🇴", continent: "Europa",
-    tip: "Norway → Norwegian: -ay diventa -egian, e la W diventa V.",
+    tip: "Norway → Norwegian: la finale -way diventa -wegian.",
   },
   {
     id: "finlandia", it: "Finlandia", en: "Finland", natIt: "finlandese", natEn: "Finnish",
@@ -105,7 +105,7 @@ export const COUNTRIES = [
   {
     id: "ungheria", it: "Ungheria", en: "Hungary", natIt: "ungherese", natEn: "Hungarian",
     peopleEn: "Hungarians", flag: "🇭🇺", continent: "Europa",
-    tip: "Hungary → Hungarian: -ary → -arian. La H iniziale si pronuncia.",
+    tip: "Hungary → Hungarian: togli -ary e aggiungi -arian. La H si pronuncia.",
   },
   {
     id: "romania", it: "Romania", en: "Romania", natIt: "rumeno", natEn: "Romanian",
@@ -120,22 +120,22 @@ export const COUNTRIES = [
   {
     id: "grecia", it: "Grecia", en: "Greece", natIt: "greco", natEn: "Greek",
     peopleEn: "the Greeks", flag: "🇬🇷", continent: "Europa",
-    tip: "Greece → Greek: la -ce sparisce. «Greek» è anche la lingua.",
+    tip: "Greece → Greek: la -ce diventa -k. «Greek» è anche la lingua.",
   },
   {
     id: "croazia", it: "Croazia", en: "Croatia", natIt: "croato", natEn: "Croatian",
-    peopleEn: "Croats", flag: "🇭🇷", continent: "Europa",
-    tip: "Croatia → Croatian; una persona è a Croat. La C si pronuncia «cro», non «sro».",
+    peopleEn: "Croats", peopleEnAlt: ["Croatians"], flag: "🇭🇷", continent: "Europa",
+    tip: "Croatia → Croatian; una persona è a Croat. La C si legge come una K.",
   },
   {
     id: "slovenia", it: "Slovenia", en: "Slovenia", natIt: "sloveno", natEn: "Slovenian",
     peopleEn: "Slovenians", flag: "🇸🇮", continent: "Europa",
-    natEnAlt: ["Slovene"],
+    natEnAlt: ["Slovene"], peopleEnAlt: ["Slovenes"],
     tip: "Slovenia → Slovenian. Occhio: Slovacchia → Slovak, non Slovenian!",
   },
   {
     id: "serbia", it: "Serbia", en: "Serbia", natIt: "serbo", natEn: "Serbian",
-    peopleEn: "Serbs", flag: "🇷🇸", continent: "Europa",
+    peopleEn: "Serbs", peopleEnAlt: ["Serbians"], flag: "🇷🇸", continent: "Europa",
     tip: "Serbia → Serbian; una persona è a Serb.",
   },
   {
@@ -218,24 +218,24 @@ export const COUNTRIES = [
     id: "lussemburgo", it: "Lussemburgo", en: "Luxembourg", natIt: "lussemburghese", natEn: "Luxembourgish",
     peopleEn: "Luxembourgers", flag: "🇱🇺", continent: "Europa",
     natEnAlt: ["Luxembourg"], natItAlt: ["del Lussemburgo"],
-    tip: "Luxembourg → Luxembourgish: -ish come «British». Una persona è a Luxembourger.",
+    tip: "Luxembourg → Luxembourgish: si aggiunge -ish. Una persona è a Luxembourger.",
   },
   {
     id: "andorra", it: "Andorra", en: "Andorra", natIt: "andorrano", natEn: "Andorran",
     peopleEn: "Andorrans", flag: "🇦🇩", continent: "Europa",
-    tip: "Andorra → Andorran: -a → -an, con due N finali.",
+    tip: "Andorra → Andorran: aggiungi -n; la doppia R resta.",
   },
   {
     id: "san-marino", it: "San Marino", en: "San Marino", natIt: "sammarinese", natEn: "Sammarinese",
     peopleEn: "the Sammarinese", flag: "🇸🇲", continent: "Europa",
     natItAlt: ["di San Marino"],
-    tip: "San Marino → Sammarinese: -ese invariabile, con due M come «Sammarinese».",
+    tip: "San Marino → Sammarinese: -ese non cambia mai. Attento alla doppia M.",
   },
   {
     id: "monaco", it: "Monaco", en: "Monaco", natIt: "monegasco", natEn: "Monegasque",
     peopleEn: "Monegasques", flag: "🇲🇨", continent: "Europa",
     natItAlt: ["di Monaco"],
-    tip: "Monaco → Monegasque: finale -esque, non «Monacan». Si pronuncia «mo-ne-GASK».",
+    tip: "Monaco → Monegasque: finale -esque, non «Monacan». La S si legge «sk».",
   },
 
   // --------------------------------------------------------------- America
@@ -247,7 +247,7 @@ export const COUNTRIES = [
   {
     id: "canada", it: "Canada", en: "Canada", natIt: "canadese", natEn: "Canadian",
     peopleEn: "Canadians", flag: "🇨🇦", continent: "America",
-    tip: "Canada → Canadian: -a → -ian. «Canadians» con una sola N.",
+    tip: "Canada → Canadian: togli la -a finale e aggiungi -ian. «Canadians» sono gli abitanti.",
   },
   {
     id: "messico", it: "Messico", en: "Mexico", natIt: "messicano", natEn: "Mexican",
@@ -261,24 +261,24 @@ export const COUNTRIES = [
   },
   {
     id: "argentina", it: "Argentina", en: "Argentina", natIt: "argentino", natEn: "Argentinian",
-    peopleEn: "Argentinians", flag: "🇦🇷", continent: "America",
+    peopleEn: "Argentinians", peopleEnAlt: ["Argentines"], flag: "🇦🇷", continent: "America",
     natEnAlt: ["Argentine"],
     tip: "Argentina → Argentinian (o Argentine): vanno bene entrambi.",
   },
   {
     id: "cile", it: "Cile", en: "Chile", natIt: "cileno", natEn: "Chilean",
     peopleEn: "Chileans", flag: "🇨🇱", continent: "America",
-    tip: "Chile → Chilean: si pronuncia «CI-le-an», con la C dolce.",
+    tip: "Chile → Chilean: Chile + an = Chilean.",
   },
   {
     id: "peru", it: "Perù", en: "Peru", natIt: "peruviano", natEn: "Peruvian",
     peopleEn: "Peruvians", flag: "🇵🇪", continent: "America",
-    tip: "Peru → Peruvian: -u → -uvian. In italiano l'accento è su Perù.",
+    tip: "Peru → Peruvian: Peru + vian = Peruvian. In italiano l'accento è su Perù.",
   },
   {
     id: "colombia", it: "Colombia", en: "Colombia", natIt: "colombiano", natEn: "Colombian",
     peopleEn: "Colombians", flag: "🇨🇴", continent: "America",
-    tip: "Colombia → Colombian: -ia → -ian, come «music» → «musician».",
+    tip: "Colombia → Colombian: togli -ia e aggiungi -ian.",
   },
   {
     id: "venezuela", it: "Venezuela", en: "Venezuela", natIt: "venezuelano", natEn: "Venezuelan",
@@ -289,7 +289,7 @@ export const COUNTRIES = [
     id: "ecuador", it: "Ecuador", en: "Ecuador", natIt: "ecuadoriano", natEn: "Ecuadorian",
     peopleEn: "Ecuadorians", flag: "🇪🇨", continent: "America",
     natEnAlt: ["Ecuadoran"],
-    tip: "Ecuador → Ecuadorian: si aggiunge -ian. L'accento va su -DOR.",
+    tip: "Ecuador → Ecuadorian: si aggiunge -ian. In italiano l'accento è su -DOR.",
   },
   {
     id: "bolivia", it: "Bolivia", en: "Bolivia", natIt: "boliviano", natEn: "Bolivian",
@@ -319,7 +319,7 @@ export const COUNTRIES = [
   {
     id: "haiti", it: "Haiti", en: "Haiti", natIt: "haitiano", natEn: "Haitian",
     peopleEn: "Haitians", flag: "🇭🇹", continent: "America",
-    tip: "Haiti → Haitian: la -ti diventa -tian. La H non si pronuncia.",
+    tip: "Haiti → Haitian: togli -ti e aggiungi -tian. In inglese la H si pronuncia.",
   },
   {
     id: "repubblica-dominicana", it: "Repubblica Dominicana", en: "Dominican Republic", natIt: "dominicano", natEn: "Dominican",
@@ -329,7 +329,7 @@ export const COUNTRIES = [
   {
     id: "panama", it: "Panama", en: "Panama", natIt: "panamense", natEn: "Panamanian",
     peopleEn: "Panamanians", flag: "🇵🇦", continent: "America",
-    tip: "Panama → Panamanian: -a → -anian, con due A.",
+    tip: "Panama → Panamanian: Panama + nian = Panamanian.",
   },
   {
     id: "costa-rica", it: "Costa Rica", en: "Costa Rica", natIt: "costaricano", natEn: "Costa Rican",
@@ -360,7 +360,7 @@ export const COUNTRIES = [
   {
     id: "bahamas", it: "Bahamas", en: "Bahamas", natIt: "bahamense", natEn: "Bahamian",
     peopleEn: "Bahamians", flag: "🇧🇸", continent: "America",
-    tip: "Bahamas → Bahamian: eccezione, non «Bahaman». -as diventa -amian.",
+    tip: "Bahamas → Bahamian: togli -as e aggiungi -ian. Non «Bahaman».",
   },
   {
     id: "porto-rico", it: "Porto Rico", en: "Puerto Rico", natIt: "portoricano", natEn: "Puerto Rican",
@@ -373,12 +373,12 @@ export const COUNTRIES = [
   {
     id: "cina", it: "Cina", en: "China", natIt: "cinese", natEn: "Chinese",
     peopleEn: "the Chinese", flag: "🇨🇳", continent: "Asia",
-    tip: "China → Chinese: finale -ese, uguale al singolare e al plurale. the Chinese.",
+    tip: "China → Chinese: -ese non cambia mai. «The Chinese» sono i cinesi.",
   },
   {
     id: "giappone", it: "Giappone", en: "Japan", natIt: "giapponese", natEn: "Japanese",
     peopleEn: "the Japanese", flag: "🇯🇵", continent: "Asia",
-    tip: "Japan → Japanese: -ese invariabile. the Japanese.",
+    tip: "Japan → Japanese: -ese non cambia mai. «The Japanese» sono i giapponesi.",
   },
   {
     id: "corea-sud", it: "Corea del Sud", en: "South Korea", natIt: "sudcoreano", natEn: "South Korean",
@@ -394,7 +394,7 @@ export const COUNTRIES = [
   {
     id: "pakistan", it: "Pakistan", en: "Pakistan", natIt: "pakistano", natEn: "Pakistani",
     peopleEn: "Pakistanis", flag: "🇵🇰", continent: "Asia",
-    tip: "Pakistan → Pakistani: -stan → -stani. Non cambia al plurale.",
+    tip: "Pakistan → Pakistani: togli -stan e aggiungi -stani. Il plurale è Pakistanis.",
   },
   {
     id: "bangladesh", it: "Bangladesh", en: "Bangladesh", natIt: "bengalese", natEn: "Bangladeshi",
@@ -411,7 +411,7 @@ export const COUNTRIES = [
   {
     id: "nepal", it: "Nepal", en: "Nepal", natIt: "nepalese", natEn: "Nepali",
     peopleEn: "Nepalis", flag: "🇳🇵", continent: "Asia",
-    natEnAlt: ["Nepalese"],
+    natEnAlt: ["Nepalese"], peopleEnAlt: ["Nepalese"],
     tip: "Nepal → Nepali (o Nepalese): entrambi corretti.",
   },
   {
@@ -422,7 +422,7 @@ export const COUNTRIES = [
   {
     id: "vietnam", it: "Vietnam", en: "Vietnam", natIt: "vietnamita", natEn: "Vietnamese",
     peopleEn: "the Vietnamese", flag: "🇻🇳", continent: "Asia",
-    tip: "Vietnam → Vietnamese: finale -ese invariabile. the Vietnamese.",
+    tip: "Vietnam → Vietnamese: -ese non cambia mai. «The Vietnamese» sono i vietnamiti.",
   },
   {
     id: "cambogia", it: "Cambogia", en: "Cambodia", natIt: "cambogiano", natEn: "Cambodian",
@@ -437,17 +437,17 @@ export const COUNTRIES = [
   {
     id: "singapore", it: "Singapore", en: "Singapore", natIt: "singaporiano", natEn: "Singaporean",
     peopleEn: "Singaporeans", flag: "🇸🇬", continent: "Asia",
-    tip: "Singapore → Singaporean: si aggiunge -an. La G finale si pronuncia.",
+    tip: "Singapore → Singaporean: si aggiunge -an. La G di Singapore è dura.",
   },
   {
     id: "indonesia", it: "Indonesia", en: "Indonesia", natIt: "indonesiano", natEn: "Indonesian",
     peopleEn: "Indonesians", flag: "🇮🇩", continent: "Asia",
-    tip: "Indonesia → Indonesian: -ia → -ian, togliendo la A finale.",
+    tip: "Indonesia → Indonesian: togli -ia e aggiungi -ian.",
   },
   {
     id: "filippine", it: "Filippine", en: "Philippines", natIt: "filippino", natEn: "Filipino",
     peopleEn: "Filipinos", flag: "🇵🇭", continent: "Asia",
-    tip: "Philippines → Filipino: eccezione! Niente «Philippinian». the Filipinos.",
+    tip: "Philippines → Filipino: eccezione! Niente «Philippinian». «The Filipinos» sono i filippini.",
   },
   {
     id: "mongolia", it: "Mongolia", en: "Mongolia", natIt: "mongolo", natEn: "Mongolian",
@@ -457,12 +457,12 @@ export const COUNTRIES = [
   {
     id: "israele", it: "Israele", en: "Israel", natIt: "israeliano", natEn: "Israeli",
     peopleEn: "Israelis", flag: "🇮🇱", continent: "Asia",
-    tip: "Israel → Israeli: finisce in -i e non cambia al plurale.",
+    tip: "Israel → Israeli: togli -el e aggiungi -eli. Il plurale è Israelis.",
   },
   {
     id: "libano", it: "Libano", en: "Lebanon", natIt: "libanese", natEn: "Lebanese",
     peopleEn: "the Lebanese", flag: "🇱🇧", continent: "Asia",
-    tip: "Lebanon → Lebanese: -ese invariabile. the Lebanese.",
+    tip: "Lebanon → Lebanese: -ese non cambia mai. «The Lebanese» sono i libanesi.",
   },
   {
     id: "iraq", it: "Iraq", en: "Iraq", natIt: "iracheno", natEn: "Iraqi",
@@ -486,14 +486,14 @@ export const COUNTRIES = [
     tip: "United Arab Emirates → Emirati: parola corta, non «Emiratian».",
   },
   {
-    id: "qatar", it: "Qatar", en: "Qatar", natIt: "qatariota", natEn: "Qatari",
+    id: "qatar", it: "Qatar", en: "Qatar", natIt: "qatariano", natEn: "Qatari",
     peopleEn: "Qataris", flag: "🇶🇦", continent: "Asia",
-    natItAlt: ["qatariano", "del Qatar"],
+    natItAlt: ["qatariota", "del Qatar"],
     tip: "Qatar → Qatari: la Q si pronuncia «k». Si scrive con una sola T.",
   },
   {
     id: "afghanistan", it: "Afghanistan", en: "Afghanistan", natIt: "afghano", natEn: "Afghan",
-    peopleEn: "Afghans", flag: "🇦🇫", continent: "Asia",
+    peopleEn: "Afghans", flag: "🇦🇫", continent: "Asia", natItAlt: ["afgano"],
     tip: "Afghanistan → Afghan: si toglie -istan. La G è dura, come in «ghiro».",
   },
   {
@@ -509,19 +509,19 @@ export const COUNTRIES = [
   {
     id: "kuwait", it: "Kuwait", en: "Kuwait", natIt: "kuwaitiano", natEn: "Kuwaiti",
     peopleEn: "Kuwaitis", flag: "🇰🇼", continent: "Asia",
-    tip: "Kuwait → Kuwaiti: finale -i, non cambia al plurale.",
+    tip: "Kuwait → Kuwaiti: si aggiunge -i. Il plurale è Kuwaitis.",
   },
   {
     id: "myanmar", it: "Myanmar", en: "Myanmar", natIt: "birmano", natEn: "Burmese",
     peopleEn: "the Burmese", flag: "🇲🇲", continent: "Asia",
-    natEnAlt: ["Myanmar"], natItAlt: ["del Myanmar"],
+    natItAlt: ["del Myanmar"],
     tip: "Myanmar → Burmese: eccezione! Il paese ha cambiato nome, l'aggettivo è rimasto «Burmese».",
   },
   {
     id: "laos", it: "Laos", en: "Laos", natIt: "laotiano", natEn: "Lao",
     peopleEn: "the Lao", flag: "🇱🇦", continent: "Asia",
-    natEnAlt: ["Laotian"], peopleEnAlt: ["Laotians", "the Laotians"],
-    tip: "Laos → Lao: parola corta e invariabile (o Laotian). «The Lao» sono gli abitanti.",
+    natEnAlt: ["Laotian"], peopleEnAlt: ["Laotians"],
+    tip: "Laos → Lao: parola corta, non cambia mai (o Laotian). «The Lao» sono gli abitanti.",
   },
 
   // --------------------------------------------------------------- Africa
@@ -533,7 +533,7 @@ export const COUNTRIES = [
   {
     id: "marocco", it: "Marocco", en: "Morocco", natIt: "marocchino", natEn: "Moroccan",
     peopleEn: "Moroccans", flag: "🇲🇦", continent: "Africa",
-    tip: "Morocco → Moroccan: si toglie la -o e si aggiunge -an, con una sola C.",
+    tip: "Morocco → Moroccan: togli -o e aggiungi -an. La doppia C resta.",
   },
   {
     id: "algeria", it: "Algeria", en: "Algeria", natIt: "algerino", natEn: "Algerian",
@@ -558,7 +558,7 @@ export const COUNTRIES = [
   {
     id: "ghana", it: "Ghana", en: "Ghana", natIt: "ghanese", natEn: "Ghanaian",
     peopleEn: "Ghanaians", flag: "🇬🇭", continent: "Africa",
-    tip: "Ghana → Ghanaian: si aggiunge -ian, con due A. La H si pronuncia.",
+    tip: "Ghana → Ghanaian: Ghana + ian = Ghanaian. La H si pronuncia.",
   },
   {
     id: "kenya", it: "Kenya", en: "Kenya", natIt: "keniota", natEn: "Kenyan",
@@ -578,12 +578,12 @@ export const COUNTRIES = [
   {
     id: "senegal", it: "Senegal", en: "Senegal", natIt: "senegalese", natEn: "Senegalese",
     peopleEn: "the Senegalese", flag: "🇸🇳", continent: "Africa",
-    tip: "Senegal → Senegalese: finale -ese invariabile.",
+    tip: "Senegal → Senegalese: -ese non cambia mai.",
   },
   {
     id: "tanzania", it: "Tanzania", en: "Tanzania", natIt: "tanzaniano", natEn: "Tanzanian",
     peopleEn: "Tanzanians", flag: "🇹🇿", continent: "Africa",
-    tip: "Tanzania → Tanzanian: -ia → -ian, con una sola N dopo la Z.",
+    tip: "Tanzania → Tanzanian: togli -ia e aggiungi -ian.",
   },
   {
     id: "uganda", it: "Uganda", en: "Uganda", natIt: "ugandese", natEn: "Ugandan",
@@ -618,27 +618,27 @@ export const COUNTRIES = [
   {
     id: "mozambico", it: "Mozambico", en: "Mozambique", natIt: "mozambicano", natEn: "Mozambican",
     peopleEn: "Mozambicans", flag: "🇲🇿", continent: "Africa",
-    tip: "Mozambique → Mozambican: -que → -can. Si pronuncia «mo-zam-BIK».",
+    tip: "Mozambique → Mozambican: togli -que e aggiungi -can. Si pronuncia «mo-zam-BIK».",
   },
   {
     id: "ruanda", it: "Ruanda", en: "Rwanda", natIt: "ruandese", natEn: "Rwandan",
     peopleEn: "Rwandans", flag: "🇷🇼", continent: "Africa",
-    tip: "Rwanda → Rwandan: si aggiunge -n. La W si pronuncia come una R morbida.",
+    tip: "Rwanda → Rwandan: si aggiunge -n. In inglese si pronuncia «ru-AN-da».",
   },
   {
     id: "sudan", it: "Sudan", en: "Sudan", natIt: "sudanese", natEn: "Sudanese",
     peopleEn: "the Sudanese", flag: "🇸🇩", continent: "Africa",
-    tip: "Sudan → Sudanese: finale -ese invariabile.",
+    tip: "Sudan → Sudanese: -ese non cambia mai.",
   },
   {
     id: "somalia", it: "Somalia", en: "Somalia", natIt: "somalo", natEn: "Somali",
     peopleEn: "the Somalis", flag: "🇸🇴", continent: "Africa",
-    tip: "Somalia → Somali: si toglie -ia. the Somalis.",
+    tip: "Somalia → Somali: togli -ia e aggiungi -i. «The Somalis» sono i somali.",
   },
   {
     id: "eritrea", it: "Eritrea", en: "Eritrea", natIt: "eritreo", natEn: "Eritrean",
     peopleEn: "Eritreans", flag: "🇪🇷", continent: "Africa",
-    tip: "Eritrea → Eritrean: -ea → -ean. L'accento va sulla E di -TRE-.",
+    tip: "Eritrea → Eritrean: togli -ea e aggiungi -ean.",
   },
   {
     id: "zambia", it: "Zambia", en: "Zambia", natIt: "zambiano", natEn: "Zambian",
@@ -653,13 +653,13 @@ export const COUNTRIES = [
   {
     id: "botswana", it: "Botswana", en: "Botswana", natIt: "botswano", natEn: "Botswanan",
     peopleEn: "Batswana", flag: "🇧🇼", continent: "Africa",
-    natEnAlt: ["Botswanian"], peopleEnAlt: ["Botswanans"],
-    tip: "Botswana → Botswanan: si aggiunge -an. Gli abitanti però si chiamano Batswana.",
+    peopleEnAlt: ["Botswanans"],
+    tip: "Botswana → Botswanan: aggiungi -n. Gli abitanti sono i Batswana.",
   },
   {
     id: "mauritius", it: "Mauritius", en: "Mauritius", natIt: "mauriziano", natEn: "Mauritian",
     peopleEn: "Mauritians", flag: "🇲🇺", continent: "Africa",
-    tip: "Mauritius → Mauritian: -ius → -itian. In italiano «mauriziano» con la Z.",
+    tip: "Mauritius → Mauritian: togli -ius e aggiungi -ian. In italiano «mauriziano».",
   },
   {
     id: "capo-verde", it: "Capo Verde", en: "Cape Verde", natIt: "capoverdiano", natEn: "Cape Verdean",
@@ -670,8 +670,8 @@ export const COUNTRIES = [
   {
     id: "burkina-faso", it: "Burkina Faso", en: "Burkina Faso", natIt: "burkinabé", natEn: "Burkinabé",
     peopleEn: "Burkinabé", flag: "🇧🇫", continent: "Africa",
-    natEnAlt: ["Burkinabe"], natItAlt: ["del Burkina Faso"],
-    tip: "Burkina Faso → Burkinabé: -é finale, invariabile. Senza accento vale comunque «Burkinabe».",
+    natItAlt: ["del Burkina Faso"],
+    tip: "Burkina Faso → Burkinabé: finisce in -é e non cambia mai. Puoi scrivere anche Burkinabe.",
   },
   {
     id: "ciad", it: "Ciad", en: "Chad", natIt: "ciadiano", natEn: "Chadian",
@@ -688,7 +688,7 @@ export const COUNTRIES = [
   {
     id: "nuova-zelanda", it: "Nuova Zelanda", en: "New Zealand", natIt: "neozelandese", natEn: "New Zealander",
     peopleEn: "New Zealanders", flag: "🇳🇿", continent: "Oceania",
-    tip: "New Zealand → New Zealander: il paese ha due parole, la persona è una sola parola!",
+    tip: "New Zealand → New Zealander: due parole, ma la persona aggiunge -er.",
   },
   {
     id: "figi", it: "Figi", en: "Fiji", natIt: "figiano", natEn: "Fijian",
@@ -699,7 +699,7 @@ export const COUNTRIES = [
     id: "papua-nuova-guinea", it: "Papua Nuova Guinea", en: "Papua New Guinea", natIt: "papuano", natEn: "Papua New Guinean",
     peopleEn: "Papua New Guineans", flag: "🇵🇬", continent: "Oceania",
     natItAlt: ["della Papua Nuova Guinea"],
-    tip: "Papua New Guinea → Papua New Guinean: si aggiunge -ean.",
+    tip: "Papua New Guinea → Papua New Guinean: aggiungi -n.",
   },
   {
     id: "samoa", it: "Samoa", en: "Samoa", natIt: "samoano", natEn: "Samoan",

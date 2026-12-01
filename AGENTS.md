@@ -1,0 +1,195 @@
+# Nazioni Quest — contesto per chi riprende il progetto
+
+App statica per allenare **paesi e nazionalità in inglese**. Pubblico: un ragazzino italiano di ~11 anni che deve preparare una verifica, e i suoi amici. Lingua dell'interfaccia: italiano. Lingua degli esercizi: inglese.
+
+- Live: https://quixin.netlify.app
+- Repo: https://github.com/stockmind/nazionalita-quiz
+- Produzione: branch `main`, deploy automatico Netlify.
+
+## Goal, target, argomento
+
+**Goal.** Far memorizzare la coppia paese/nazionalità con esercizi brevi, correzione immediata e spiegazioni comprensibili. Deve funzionare da solo, senza account né server, anche su un telefono modesto. Il bambino deve poter dire "Italy è il paese, Italian è chi viene dall'Italia" senza confondere i due nomi.
+
+**Target.** 10-12 anni, italiano madrelingua, scuola media. Sa usare il telefono, non è un utente tecnico. Una lezione dura 3 minuti, 10 domande, 3 vite. Frequenza: pochi minuti al giorno, soprattutto prima di una verifica. Deve reggere l'uso da parte di più amici sullo stesso dispositivo senza conflitti (progressi separati per browser/profilo).
+
+**Argomento.** Nomi inglesi di paesi, nazionalità (aggettivo/singolare) e abitanti (plurale/collettivo), con traduzione italiana. Non è un corso di geografia: niente capitali, bandiere da riconoscere o nozioni enciclopediche. La bandiera è solo un aiuto visivo.
+
+**Non-goal.** Backend, login, classifica online, social, PWA offline, audio preregistrato. Non aggiungere queste cose senza una richiesta esplicita.
+
+## Scelte tecnologiche (e perché)
+
+| Scelta | Motivo |
+| --- | --- |
+| HTML + CSS + **ES modules vanilla** | Zero build, zero runtime dependency. Netlify pubblica la cartella così com'è; il progetto resta leggibile e longevo. |
+| Nessun framework | L'app è un piccolo state machine; React/Vue aggiungerebbero build e churn senza benefici. |
+| CSS custom, mobile-first | Controllo totale dello stile Duolingo-like; nessun Tailwind/CDN. |
+| `node:test` | Test unitari senza dipendenze. |
+| Playwright | E2E in Chromium reale, desktop + Pixel 5 emulato. Unica devDependency pesante. |
+| `localStorage` | Progressi solo sul dispositivo, nessun dato personale, nessun server. |
+| Web Speech API | Pronuncia senza file audio né servizi esterni; voce inglese di sistema. |
+| Netlify | Hosting statico gratuito, deploy da Git, `publish = "."`. |
+| Google Fonts (Nunito) | Unica richiesta esterna; c'è il fallback `system-ui`. |
+
+Regola: **niente nuove dipendenze runtime**. Se una proposta ne richiede una, spiega perché il problema non si risolve con piattaforma/stdlib e mantieni il deploy senza build.
+
+## Avvio, test, deploy
+
+```bash
+npm install            # solo devDependencies (Playwright)
+npm run serve          # http://127.0.0.1:4173
+npm test               # unit: 33 test
+npm run test:e2e       # e2e: 18 test (9 scenari × desktop/mobile)
+npm run test:all
+```
+
+Criterio di completamento: `npm test` e `npm run test:e2e` entrambi verdi. Non dichiarare "fatto" senza averli eseguiti.
+
+Deploy: commit su `main` + `git push`. Netlify ha build command vuoto e publish directory `.`; ogni push ricostruisce. **Non usare la Netlify CLI di questo ambiente**: è autenticata a un account diverso da quello del sito. Il deploy passa solo da GitHub.
+
+Verifica post-deploy: apri https://quixin.netlify.app, controlla che il titolo sia "Nazioni Quest", avvia una lezione, rispondi e ricarica per vedere i progressi. Se serve, confronta il commit con `git log -1`.
+
+## Mappa dei file
+
+| File | Responsabilità |
+| --- | --- |
+| `index.html` | Guscio, meta tag, font, screen containers. |
+| `css/styles.css` | Tutto lo stile: palette, card, bottoni 3D, responsive, animazioni, reduced-motion. |
+| `js/data.js` | Dataset: 135 oggetti paese + `CONTINENTS` + `COUNTRY_BY_ID`. |
+| `js/engine.js` | Puro, senza DOM: normalizzazione risposte, registro esercizi, selezione lezione, XP/livelli, hint. |
+| `js/store.js` | `localStorage`: XP, streak, padronanza, trofei, merge tollerante. |
+| `js/app.js` | Schermate, eventi, rendering, feedback, pronuncia, preferenze. |
+| `tests/unit/*.test.js` | Contratto su dati, motore, store. |
+| `tests/e2e/app.spec.js` | Flussi reali in browser. |
+| `netlify.toml` | Publish `.`, header di sicurezza, nessuna build. |
+
+## Dati (`js/data.js`)
+
+Campi obbligatori per ogni paese:
+
+```js
+{
+  id: "italia",            // slug unico
+  it: "Italia",            // nome del PAESE in italiano
+  en: "Italy",             // nome del PAESE in inglese
+  natIt: "italiano",       // NAZIONALITÀ in italiano, maschile singolare
+  natEn: "Italian",        // NAZIONALITÀ in inglese (aggettivo/singolare)
+  peopleEn: "Italians",    // ABITANTI in inglese (plurale o collettivo: "the French")
+  flag: "🇮🇹",
+  continent: "Europa",     // Europa | America | Asia | Africa | Oceania
+  tip: "…",                 // consiglio breve, in italiano
+}
+```
+
+Campi opzionali: `enAlt`, `natEnAlt`, `natItAlt`, `peopleEnAlt` = varianti accettate come risposta.
+
+Regole:
+
+- **Paese ≠ nazionalità ≠ abitanti.** `natEn` è la parola per una persona / l'aggettivo (`Italian`, `French`, `Swiss`). `peopleEn` è il plurale o il collettivo (`Italians`, `the French`, `the Swiss`, `Batswana`). Non scambiarli.
+- `natIt` è il maschile singolare (`tedesco`, non `tedeschi`). Se l'italiano corrente usa una locuzione, va in `natItAlt` (`di Capo Verde`).
+- **Consigli**: massimo 130 caratteri, italiano semplice, nessun termine tecnico (`invariabile` è bandito: scrivi "non cambia mai"). Parti dalla parola inglese, spiega la trasformazione in una frase e aggiungi un solo aggancio memoria. Niente aneddoti inventati.
+- **Varianti**: solo forme reali e correnti. La normalizzazione già ignora maiuscole, accenti, apostrofi, trattini e un `the` iniziale; non aggiungere alias che collassano sulla stessa forma normalizzata (il test li rifiuta).
+- **Fonti**: per ogni nuova nazionalità inglese controlla la lista Wikipedia *List of adjectival and demonymic forms for countries and nations* e Wiktionary; per l'italiano Treccani e Wikizionario. Se l'aggettivo italiano è dubbio o raro, non inventarlo: usa una locuzione accettata o non aggiungere il paese.
+- **Copertura**: 135 paesi, tutti i continenti. Sono esclusi microstati con demonimi rari o contestati. Arrivare a tutti i 195 è possibile solo con verifica puntuale delle forme, non copiando elenchi.
+- I casi insidiosi sono bloccati in `tests/unit/data.test.js` (Dutch, Swiss, Filipino, Ivorian, Malagasy, Cypriot, Thai, Batswana…). Quella tabella è il contratto: se un dato legittimo la fa fallire, correggi il test solo dopo aver verificato la forma.
+
+### Aggiungere un paese
+
+1. Aggiungi l'oggetto con tutti i campi, tip incluso.
+2. Verifica le fonti (sopra).
+3. `npm test`: devono passare anche unicità, lunghezza tip, varianti, minuscole italiane.
+4. Aggiorna il conteggio nel README se cambia.
+5. Commit separato, messaggio Conventional Commits.
+
+## Esercizi e flusso
+
+Registro `EXERCISES` in `js/engine.js`. Ogni esercizio ha `id`, `mode`, `minLevel`, `label`, `question`, `promptLang` (`it`/`en`), `prompt(country)`, `sub(country)`, `answers(country)`. Le modalità sono `misto`, `paesi`, `nazionalita`, `ripasso`; la mappa `MODE_EXERCISES` decide quali esercizi entrano.
+
+- `paese_it_en`: prompt italiano, risposta = nome del paese inglese.
+- `nazionalita_it_en`: prompt italiano, risposta = nazionalità inglese.
+- `paese_en_nazionalita`: prompt inglese, risposta = nazionalità.
+- `nazionalita_en_it`: prompt inglese, risposta = italiano.
+- `abitanti_en`: livello ≥ 3, prompt inglese, risposta = abitanti.
+
+`promptLang` controlla anche il pulsante di pronuncia sul prompt: si mostra solo se la parola è già inglese, per non regalare la risposta.
+
+Dopo ogni risposta `renderFeedback` mostra sempre:
+1. esito e risposta corretta;
+2. **coppia Paese/Nazionalità** con traduzione italiana (o Paese/Abitanti);
+3. una nota di una riga che spiega la differenza;
+4. il consiglio mnemonico;
+5. i pulsanti 🔊 per ascoltare le parole inglesi.
+
+Se cambi il feedback, mantieni la coppia e la nota: sono il requisito didattico principale.
+
+## Pronuncia
+
+`js/app.js` usa `speechSynthesis` + `SpeechSynthesisUtterance`:
+
+- voce preferita: Google UK English, poi qualsiasi `en-GB`, poi Google US, poi `en-US`, poi qualsiasi `en`;
+- `rate = 0.9`, `lang` inglese, `cancel()` prima di parlare;
+- niente autoplay: parte solo al click sul pulsante;
+- se il dispositivo non ha voci inglesi il pulsante può restare silenzioso; non aggiungere audio finto o servizi esterni;
+- non pronunciare mai un prompt italiano con voce inglese.
+
+## Logica di gioco
+
+- **XP**: 10 per risposta corretta + bonus streak fino a +5; +20 se la lezione è perfetta; +10 a lezione conclusa. `lessonXp()` è la fonte di verità.
+- **Livelli**: soglie in `LEVELS` (0, 100, 250, 450, 700, 1000, 1400, 1900, 2500). Titoli in italiano.
+- **Vite**: 3 per lezione, non globali. A 0 la lezione si chiude e si può riprovare subito.
+- **Streak**: giorni consecutivi in cui si conclude una lezione; si aggiorna in `finishLesson`.
+- **Padronanza**: scatola 0-5; corretta +1, sbagliata -1; scadenze 0, 1, 2, 4, 7, 15 giorni; `box >= 4` = padroneggiato.
+- **Selezione**: 10 paesi unici; peso 6 mai visti, 4 sbagliati, 2.5 scaduti, 1 padroneggiati. Esercizio scelto dal registro; "abitanti" è raro (15%) e solo dal livello 3.
+- **Trofei**: definiti in `store.js` (`ACHIEVEMENTS`), sbloccati in `unlock()`.
+
+## Storage
+
+Chiave `nazioni-quest:v1`:
+
+```js
+{
+  version: 1,
+  xp: 0,
+  streak: { count: 0, lastDay: "YYYY-MM-DD" },
+  totals: { answered, correct, lessons, perfectLessons },
+  mastery: { [countryId]: { seen, box, correct, wrong, due, lastExercise } },
+  achievements: { [id]: timestamp },
+  settings: { sound: true }
+}
+```
+
+`createStore(storage, now)` permette test deterministici. `mergeState` tollera JSON corrotto e campi mancanti. Se cambi lo schema: bumpa `version` e aggiungi una migrazione; non azzerare mai XP o padronanza dell'utente in silenzio. Non usare `sessionStorage` per i progressi.
+
+## UI e accessibilità
+
+- Mobile-first; su desktop griglia a due colonne nella home, quiz centrato.
+- Bottoni con bordo inferiore 3D; focus visibile; `prefers-reduced-motion` rispettato.
+- Testi dinamici sempre con `escapeHtml` (le risposte digitate finiscono nel feedback).
+- Il feedback ha `role="status"`; il focus va sul pulsante "Continua"; il main riceve il focus al cambio schermata.
+- Contratti e2e: `data-testid` = `prompt-card`, `prompt`, `answer`, `check`, `hint`, `feedback`, `feedback-answer`, `explain`, `next`, `hearts`, `score`, `xp-gained`, `mistakes`. Non rinominarli senza aggiornare i test.
+- Il prompt ha `data-country`, `data-exercise`, `data-prompt-lang`; gli e2e li usano per calcolare la risposta attesa dal dataset.
+
+## Test
+
+- Unit (`tests/unit`): integrità dati, normalizzazione (`Perù` = `Peru`, `the French` = `French`, apostrofi/trattini), esercizi e sblocco, selezione pesata, XP/livelli, store, streak, trofei, localStorage corrotto.
+- E2E (`tests/e2e`): home, risposta giusta/sbagliata + spiegazione, hint, 10/10 + persistenza al reload, modalità, risposta vuota, pronuncia (speechSynthesis stubbata), reset, ripasso errori, overflow mobile.
+- I test e2e girano contro `python3 -m http.server` avviato da Playwright; non serve un server già attivo.
+- Aggiungi un test per ogni comportamento nuovo; per i dati, estendi la tabella dei casi insidiosi invece di testare solo la lunghezza.
+
+## Limiti noti e prossimi passi
+
+- 135 paesi su ~195; mancano soprattutto microstati e stati con demonimi discussi. UK senza Inghilterra/Scozia/Galles separati.
+- La pronuncia dipende dalle voci del dispositivo; niente IPA, niente audio versionato.
+- E2E solo Chromium; mobile emulato, non dispositivo fisico.
+- Nessuna PWA/offline: il font è su Google Fonts (fallback di sistema) e il sito richiede rete al primo caricamento.
+- Progressi solo `localStorage`: niente sync tra dispositivi, niente classifica.
+- Il badge Netlify è del piano gratuito.
+
+Possibili estensioni, in ordine di valore: completare i 195 paesi con fonti; aggiungere IPA alle parole; test WebKit/Firefox; PWA con cache; modalità "ripasso prima della verifica" con foglio riassuntivo; condivisione del punteggio.
+
+## Convenzioni
+
+- Commit Conventional Commits, una riga, in italiano o inglese coerente con la history (`feat:`, `fix:`, `docs:`, `test:`).
+- Non committare `node_modules`, `test-results`, `playwright-report`, `.netlify`.
+- Non inserire token, URL di account, IP o credenziali.
+- Mantieni l'interfaccia in italiano e le parole target in inglese.
+- Se cambi comportamento, aggiorna README e questo file nello stesso commit.
