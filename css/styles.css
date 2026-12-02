@@ -247,6 +247,13 @@ main { flex: 1; }
 }
 .hero-example b { color: var(--ink); font-weight: 900; }
 
+.hero-replay-note {
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 700;
+}
+
 .home-side { display: grid; gap: 12px; }
 
 .panel { padding: 18px; }

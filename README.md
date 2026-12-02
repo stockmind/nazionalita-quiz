@@ -36,7 +36,7 @@ npm run test:e2e     # end-to-end: flusso completo, persistenza, mobile
 npm run test:all     # tutto
 ```
 
-I test unitari verificano anche l'integrità del dataset: campi obbligatori, id unici, traduzioni "insidiose" (Dutch, Swiss, Filipino, Ivorian…), forme plurali irregolari, lunghezza e semplicità dei consigli. Gli e2e (26, desktop + mobile) coprono home, maiuscole obbligatorie, partita semplice con la lista della verifica, personalizzazione e salvataggio delle scelte, suggerimento, 10/10, reload con persistenza, modalità, risposta vuota, pronuncia, azzeramento, ripasso degli errori e overflow su mobile.
+I test unitari verificano anche l'integrità del dataset: campi obbligatori, id unici, traduzioni "insidiose" (Dutch, Swiss, Filipino, Ivorian…), forme plurali irregolari, lunghezza e semplicità dei consigli. Gli e2e (30, desktop + mobile) coprono home, maiuscole obbligatorie, partita semplice con la lista della verifica e ripetizione della stessa modalità dopo una sconfitta o un reload, personalizzazione e salvataggio delle scelte, suggerimento, 10/10, persistenza, modalità, risposta vuota, pronuncia, azzeramento, ripasso degli errori e overflow su mobile.
 
 ## Deploy su Netlify
 
@@ -82,7 +82,7 @@ Il quiz tiene separate le tre cose: gli esercizi "Paese" chiedono il nome del po
 
 La modalità **Su misura** permette di scegliere uno o più continenti, il numero di domande (parte da 10 e può arrivare a tutti i paesi delle aree selezionate) e se allenare paesi, nazionalità o entrambi. Le lezioni personalizzate non includono l'esercizio sugli abitanti.
 
-La modalità **Lista della verifica** pesca solo dalle 51 voci presenti nella scheda inviata, comprese Inghilterra, Scozia, Galles e Irlanda del Nord.
+La modalità **Lista della verifica** pesca solo dalle 51 voci presenti nella scheda inviata, comprese Inghilterra, Scozia, Galles e Irlanda del Nord. **Nuova sfida** ripete modalità, gruppo di paesi e numero di domande dell'ultima partita, anche dopo aver ricaricato la pagina; la home mostra queste opzioni sotto al pulsante. **Sfida classica** avvia invece il misto standard.
 
 ### Aggiungere un paese
 
@@ -140,7 +140,7 @@ Il pulsante 🔊 usa la **Web Speech API** del browser con una voce inglese inst
 
 ## Privacy
 
-Tutto è locale: nessuna richiesta di rete a parte il font opzionale di Google Fonts. I progressi stanno in `localStorage` sotto la chiave `nazioni-quest:v2` e si cancellano da *I miei progressi → Azzera*. I dati v1 vengono migrati senza perdere XP o padronanza. La pronuncia usa le voci del browser/sistema, non un servizio nostro.
+Tutto è locale: nessuna richiesta di rete a parte il font opzionale di Google Fonts. I progressi e l'ultima modalità stanno in `localStorage` sotto la chiave `nazioni-quest:v3` e si cancellano da *I miei progressi → Azzera*. I dati v1 e v2 vengono migrati senza perdere XP o padronanza. La pronuncia usa le voci del browser/sistema, non un servizio nostro.
 
 ## Per chi lavora al codice
 

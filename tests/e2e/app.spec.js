@@ -32,7 +32,7 @@ test("home, suggerimento e risposta corretta", async ({ page }) => {
   await openApp(page);
   await expect(page.locator("h1")).toContainText("nazionalità");
 
-  await page.getByRole("button", { name: /Inizia la missione/i }).click();
+  await page.getByRole("button", { name: /Nuova sfida/i }).click();
   await expect(page.getByTestId("prompt")).toBeVisible();
 
   await page.getByRole("button", { name: /Suggerimento/i }).click();
@@ -95,7 +95,7 @@ test("una risposta inglese minuscola è errata e spiega la regola delle maiuscol
 
 test("dieci risposte giuste, XP, trofeo e persistenza dopo il reload", async ({ page }) => {
   await openApp(page);
-  await page.getByRole("button", { name: /Inizia la missione/i }).click();
+  await page.getByRole("button", { name: /Nuova sfida/i }).click();
 
   for (let i = 0; i < 10; i += 1) {
     const question = await readQuestion(page);
@@ -107,7 +107,7 @@ test("dieci risposte giuste, XP, trofeo e persistenza dopo il reload", async ({ 
   await expect(page.getByTestId("score")).toContainText("10 su 10");
   await expect(page.getByTestId("xp-gained")).toContainText("165 XP");
 
-  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("nazioni-quest:v2")));
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("nazioni-quest:v3")));
   expect(saved.xp).toBe(165);
   expect(saved.totals.lessons).toBe(1);
   expect(saved.totals.perfectLessons).toBe(1);
@@ -206,6 +206,35 @@ test("la partita semplice usa solo la lista della verifica", async ({ page }) =>
   await expect(page.getByTestId("score")).toContainText("10 su 10");
 });
 
+test("Nuova sfida ripete la modalità Lista della verifica dopo una sconfitta", async ({ page }) => {
+  await openApp(page);
+  await page.locator('[data-start="lista-verifica"]').click();
+
+  for (let i = 0; i < 3; i += 1) {
+    await answerWith(page, "risposta sbagliata");
+    await page.getByTestId("next").click();
+  }
+
+  await expect(page.getByTestId("score")).toBeVisible();
+  await page.getByRole("button", { name: "🎲 Nuova sfida" }).click();
+  const question = await readQuestion(page);
+  expect(STUDY_LIST_COUNTRIES.some((country) => country.id === question.countryId)).toBe(true);
+  expect(["paese_it_en", "nazionalita_it_en", "paese_en_nazionalita", "nazionalita_en_it"]).toContain(question.exerciseId);
+  await expect(page.locator(".question")).toContainText("1/10");
+});
+
+test("la home ripropone dopo il reload l'ultima modalità usata", async ({ page }) => {
+  await openApp(page);
+  await page.locator('[data-start="lista-verifica"]').click();
+  await page.getByRole("button", { name: "Esci dalla lezione" }).click();
+  await page.reload();
+  await expect(page.locator(".hero-replay-note")).toContainText("Lista della verifica · 51 paesi · 10 domande");
+  await page.getByRole("button", { name: /Nuova sfida/i }).click();
+
+  const question = await readQuestion(page);
+  expect(STUDY_LIST_COUNTRIES.some((country) => country.id === question.countryId)).toBe(true);
+});
+
 test("il pulsante di pronuncia legge la parola inglese", async ({ page }) => {
   await page.addInitScript(() => {
     window.__spoken = [];
@@ -243,7 +272,7 @@ test("il pulsante di pronuncia legge la parola inglese", async ({ page }) => {
 
 test("la risposta vuota non fa perdere vite", async ({ page }) => {
   await openApp(page);
-  await page.getByRole("button", { name: /Inizia la missione/i }).click();
+  await page.getByRole("button", { name: /Nuova sfida/i }).click();
 
   await page.getByTestId("check").click();
   await expect(page.getByTestId("prompt")).toBeVisible();
@@ -294,7 +323,7 @@ test("layout mobile senza scroll orizzontale", async ({ page }) => {
   const overflow = () => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   expect(await overflow()).toBeLessThanOrEqual(1);
 
-  await page.getByRole("button", { name: /Inizia la missione/i }).click();
+  await page.getByRole("button", { name: /Nuova sfida/i }).click();
   await expect(page.getByTestId("prompt")).toBeVisible();
   expect(await overflow()).toBeLessThanOrEqual(1);
 

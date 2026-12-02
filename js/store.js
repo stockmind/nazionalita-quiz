@@ -2,8 +2,8 @@
 import { COUNTRIES, COUNTRY_BY_ID, CONTINENTS } from "./data.js";
 import { LESSON_SIZE, levelInfo, lessonXp } from "./engine.js";
 
-export const STORAGE_KEY = "nazioni-quest:v2";
-const LEGACY_STORAGE_KEY = "nazioni-quest:v1";
+export const STORAGE_KEY = "nazioni-quest:v3";
+const LEGACY_STORAGE_KEYS = ["nazioni-quest:v2", "nazioni-quest:v1"];
 
 // Intervalli del ripasso dilazionato, in giorni, per scatola 0..5.
 const BOX_DAYS = [0, 1, 2, 4, 7, 15];
@@ -34,15 +34,27 @@ function normalizeCustomQuiz(raw) {
   };
 }
 
+function normalizeLastChallenge(raw) {
+  if (!raw || !["misto", "paesi", "nazionalita", "ripasso", "personalizzato", "lista-verifica"].includes(raw.mode)) return null;
+  const ids = Array.isArray(raw.poolIds) ? [...new Set(raw.poolIds.filter((id) => COUNTRY_BY_ID[id]))] : null;
+  const poolIds = ids?.length ? ids : null;
+  const size = Number(raw.size);
+  return {
+    mode: raw.mode,
+    poolIds,
+    size: Math.max(1, Math.min(Number.isInteger(size) ? size : LESSON_SIZE, poolIds?.length || COUNTRIES.length)),
+  };
+}
+
 export function defaultState() {
   return {
-    version: 2,
+    version: 3,
     xp: 0,
     streak: { count: 0, lastDay: null },
     totals: { answered: 0, correct: 0, lessons: 0, perfectLessons: 0 },
     mastery: {},
     achievements: {},
-    settings: { sound: true, customQuiz: normalizeCustomQuiz() },
+    settings: { sound: true, customQuiz: normalizeCustomQuiz(), lastChallenge: null },
   };
 }
 
@@ -85,13 +97,14 @@ function mergeState(raw) {
   const state = {
     ...base,
     ...raw,
-    version: 2,
+    version: 3,
     streak: { ...base.streak, ...(raw.streak ?? {}) },
     totals: { ...base.totals, ...(raw.totals ?? {}) },
     settings: {
       ...base.settings,
       ...(raw.settings ?? {}),
       customQuiz: normalizeCustomQuiz(raw.settings?.customQuiz),
+      lastChallenge: normalizeLastChallenge(raw.settings?.lastChallenge),
     },
     mastery: raw.mastery && typeof raw.mastery === "object" ? raw.mastery : {},
     achievements: raw.achievements && typeof raw.achievements === "object" ? raw.achievements : {},
@@ -114,11 +127,16 @@ export function createStore(storage = globalThis.localStorage, now = () => Date.
     } catch {
       // Una versione corrotta non deve impedire il recupero dei dati precedenti.
     }
-    try {
-      const legacy = storage?.getItem(LEGACY_STORAGE_KEY);
-      state = mergeState(legacy ? JSON.parse(legacy) : null);
-      if (legacy) save();
-    } catch { state = defaultState(); }
+    for (const key of LEGACY_STORAGE_KEYS) {
+      try {
+        const legacy = storage?.getItem(key);
+        if (!legacy) continue;
+        state = mergeState(JSON.parse(legacy));
+        save();
+        return state;
+      } catch { /* Prova la versione precedente disponibile. */ }
+    }
+    state = defaultState();
     return state;
   };
 
@@ -200,6 +218,11 @@ export function createStore(storage = globalThis.localStorage, now = () => Date.
     save();
   };
 
+  const setLastChallenge = (settings) => {
+    state.settings.lastChallenge = normalizeLastChallenge(settings);
+    save();
+  };
+
   const reset = () => {
     state = defaultState();
     save();
@@ -212,5 +235,5 @@ export function createStore(storage = globalThis.localStorage, now = () => Date.
 
   load();
 
-  return { getState, getLevel, isMastered, recordAnswer, finishLesson, setSound, setCustomQuiz, reset, save, load };
+  return { getState, getLevel, isMastered, recordAnswer, finishLesson, setSound, setCustomQuiz, setLastChallenge, reset, save, load };
 }

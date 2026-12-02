@@ -149,7 +149,20 @@ test("salva e ripropone le impostazioni del quiz su misura", () => {
   });
 });
 
-test("migra i progressi v1 aggiungendo i settaggi custom senza azzerarli", () => {
+test("salva e valida l'ultima modalità da riproporre", () => {
+  const storage = memoryStorage();
+  const first = createStore(storage, () => Date.now());
+  first.setLastChallenge({ mode: "lista-verifica", poolIds: ["italia", "inesistente", "italia"], size: 10 });
+
+  const second = createStore(storage, () => Date.now());
+  assert.deepEqual(second.getState().settings.lastChallenge, {
+    mode: "lista-verifica",
+    poolIds: ["italia"],
+    size: 1,
+  });
+});
+
+test("migra i progressi v1 aggiungendo le nuove impostazioni senza azzerarli", () => {
   const old = defaultState();
   old.version = 1;
   delete old.settings.customQuiz;
@@ -159,10 +172,11 @@ test("migra i progressi v1 aggiungendo i settaggi custom senza azzerarli", () =>
 
   const store = createStore(storage, () => Date.now());
 
-  assert.equal(store.getState().version, 2);
+  assert.equal(store.getState().version, 3);
   assert.equal(store.getState().xp, 245);
   assert.deepEqual(store.getState().mastery, old.mastery);
   assert.deepEqual(store.getState().settings.customQuiz.continents, ["Europa", "America", "Asia", "Africa", "Oceania"]);
+  assert.equal(store.getState().settings.lastChallenge, null);
   assert.ok(JSON.parse(storage.dump()));
 });
 

@@ -13,6 +13,7 @@ import { createStore, ACHIEVEMENTS, masteredCount } from "./store.js";
 const store = createStore();
 let soundOn = store.getState().settings.sound;
 let session = null;
+let replaySession = store.getState().settings.lastChallenge ?? { mode: "misto", poolIds: null, size: LESSON_SIZE };
 let lastMistakes = [];
 
 const $ = (selector, root = document) => root.querySelector(selector);
@@ -209,6 +210,8 @@ function renderHome() {
   const level = store.getLevel();
   const mastered = masteredCount(state);
   const total = COUNTRIES.length;
+  const replayMode = MODES[replaySession.mode]?.title ?? "Misto";
+  const replayPoolSize = replaySession.poolIds?.length ?? COUNTRIES.length;
   const accuracy = state.totals.answered
     ? Math.round((state.totals.correct / state.totals.answered) * 100)
     : 0;
@@ -226,9 +229,11 @@ function renderHome() {
           <span><b>Italy</b> = il paese</span>
           <span><b>Italian</b> = chi viene dall'Italia</span>
         </div>
-        <button class="btn btn-primary btn-xl" type="button" data-start="misto">
-          Inizia la missione <span aria-hidden="true">→</span>
+        <button class="btn btn-primary btn-xl" type="button" data-action="replay-session">
+          Nuova sfida <span aria-hidden="true">→</span>
         </button>
+        <p class="hero-replay-note">La prossima partita usa: ${escapeHtml(replayMode)} · ${replayPoolSize} paesi · ${replaySession.size} domande</p>
+        <button class="btn btn-ghost" type="button" data-start="misto">Sfida classica</button>
         <div class="hero-meta">
           <span>⏱️ 3 minuti</span>
           <span>🎯 10 domande</span>
@@ -333,6 +338,8 @@ function startSession(mode = "misto", poolIds = null, size = LESSON_SIZE) {
     toast("Nessun paese da allenare. Riprova più tardi!");
     return;
   }
+  replaySession = { mode, poolIds: poolIds ? [...poolIds] : null, size };
+  store.setLastChallenge(replaySession);
   session = {
     mode,
     questions,
@@ -596,11 +603,11 @@ function renderResult(data) {
         ${
           data.mistakes.length
             ? `<button class="btn btn-primary" type="button" data-action="retry-mistakes">🔁 Riprova gli errori</button>
-               <button class="btn btn-blue" type="button" data-start="misto">🎲 Nuova sfida</button>`
-            : `<button class="btn btn-primary" type="button" data-start="misto">🎲 Nuova sfida</button>
-               <button class="btn btn-ghost" type="button" data-nav="home">🏠 Home</button>`
+               <button class="btn btn-blue" type="button" data-action="replay-session">🎲 Nuova sfida</button>`
+            : `<button class="btn btn-primary" type="button" data-action="replay-session">🎲 Nuova sfida</button>`
         }
       </div>
+      <button class="btn btn-ghost" type="button" data-start="misto" style="margin-top:10px">🎲 Sfida classica</button>
       <button class="btn btn-ghost" type="button" data-nav="home" style="margin-top:10px">🏠 Torna alla home</button>
 
       ${
@@ -772,6 +779,11 @@ document.addEventListener("click", (event) => {
   if (action === "retry-mistakes") {
     const ids = [...new Set(lastMistakes.map((m) => m.countryId))];
     startSession("ripasso", ids);
+    return;
+  }
+
+  if (action === "replay-session" && replaySession) {
+    startSession(replaySession.mode, replaySession.poolIds, replaySession.size);
     return;
   }
 
