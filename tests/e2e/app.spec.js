@@ -31,8 +31,12 @@ async function answerWith(page, value) {
 test("home, suggerimento e risposta corretta", async ({ page }) => {
   await openApp(page);
   await expect(page.locator("h1")).toContainText("nazionalità");
+  await expect(page.locator("#app-version")).toHaveText("v1.0.1");
+  await expect(page.locator('link[href^="css/styles.css"]')).toHaveAttribute("href", /\?v=1\.0\.1$/);
+  await expect(page.locator('script[type="module"]')).toHaveAttribute("src", /\?v=1\.0\.1$/);
 
   await page.getByRole("button", { name: /Nuova sfida/i }).click();
+  await expect(page.getByTestId("quiz-mode")).toContainText("Misto");
   await expect(page.getByTestId("prompt")).toBeVisible();
 
   await page.getByRole("button", { name: /Suggerimento/i }).click();
@@ -126,6 +130,7 @@ test("le tre modalità partono con la domanda giusta", async ({ page }) => {
   for (const mode of ["paesi", "nazionalita", "ripasso"]) {
     await page.locator(`[data-start="${mode}"]`).click();
     await expect(page.getByTestId("prompt")).toBeVisible();
+    await expect(page.getByTestId("quiz-mode")).toContainText({ paesi: "Paesi", nazionalita: "Nazionalità", ripasso: "Ripasso" }[mode]);
     const question = await readQuestion(page);
     if (mode === "paesi") expect(question.exerciseId).toBe("paese_it_en");
     if (mode === "nazionalita") expect(["nazionalita_it_en", "paese_en_nazionalita", "nazionalita_en_it"]).toContain(question.exerciseId);
@@ -184,6 +189,7 @@ test("il quiz su misura può usare solo la lista della verifica", async ({ page 
   await page.locator('[name="custom-kind"][value="paesi"]').check();
   await page.locator("#custom-size").fill("2");
   await page.getByTestId("custom-start").click();
+  await expect(page.getByTestId("quiz-mode")).toContainText("Paesi · Lista della verifica");
 
   for (let i = 0; i < 2; i += 1) {
     const question = await readQuestion(page);
@@ -219,6 +225,7 @@ test("il quiz su misura permette più di dieci domande", async ({ page }) => {
 test("la partita semplice usa solo la lista della verifica", async ({ page }) => {
   await openApp(page);
   await page.locator('[data-start="lista-verifica"]').click();
+  await expect(page.getByTestId("quiz-mode")).toContainText("Lista della verifica");
 
   for (let i = 0; i < 10; i += 1) {
     const question = await readQuestion(page);

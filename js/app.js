@@ -1,5 +1,5 @@
 // Interfaccia e flusso del gioco. Tutto statico, progressi in localStorage.
-import { COUNTRIES, COUNTRY_BY_ID, CONTINENTS, STUDY_LIST_COUNTRIES } from "./data.js";
+import { COUNTRIES, COUNTRY_BY_ID, CONTINENTS, STUDY_LIST_COUNTRIES } from "./data.js?v=1.0.1";
 import {
   buildSession,
   checkQuestion,
@@ -7,9 +7,10 @@ import {
   xpForAnswer,
   MAX_HEARTS,
   LESSON_SIZE,
-} from "./engine.js";
-import { createStore, ACHIEVEMENTS, masteredCount } from "./store.js";
+} from "./engine.js?v=1.0.1";
+import { createStore, ACHIEVEMENTS, masteredCount } from "./store.js?v=1.0.1";
 
+const APP_VERSION = new URL(import.meta.url).searchParams.get("v") ?? "dev";
 const store = createStore();
 let soundOn = store.getState().settings.sound;
 let session = null;
@@ -349,6 +350,7 @@ function startSession(mode = "misto", poolIds = null, size = LESSON_SIZE) {
   store.setLastChallenge(replaySession);
   session = {
     mode,
+    poolIds: pool.map((country) => country.id),
     questions,
     index: 0,
     results: [],
@@ -390,6 +392,12 @@ function renderQuestion() {
   const number = session.index + 1;
   const total = session.questions.length;
   const progress = Math.round(((session.index) / total) * 100);
+  const isStudyList = session.poolIds.length === STUDY_LIST_COUNTRIES.length
+    && STUDY_LIST_COUNTRIES.every((country) => session.poolIds.includes(country.id));
+  const modeTitle = session.mode === "lista-verifica"
+    ? MODES["lista-verifica"].title
+    : `${MODES[session.mode]?.title ?? "Misto"}${isStudyList ? " · Lista della verifica" : ""}`;
+  const modeIcon = MODES[session.mode]?.icon ?? MODES.misto.icon;
 
   screens.quiz.innerHTML = `
     <div class="quiz-wrap">
@@ -402,6 +410,7 @@ function renderQuestion() {
       </div>
 
       <section class="quiz-card card">
+        <div class="quiz-mode-badge" data-testid="quiz-mode"><span aria-hidden="true">${modeIcon}</span><span>Modalità: <strong>${escapeHtml(modeTitle)}</strong></span></div>
         <p class="question">${escapeHtml(q.question)} · ${number}/${total}</p>
         <div class="prompt-card" data-testid="prompt-card" data-country="${escapeHtml(q.countryId)}" data-exercise="${escapeHtml(q.exerciseId)}" data-prompt-lang="${escapeHtml(q.promptLang)}">
           ${q.promptLang === "en" ? speakButton(q.prompt, "Ascolta la parola inglese") : ""}
@@ -856,3 +865,4 @@ document.addEventListener("keydown", (event) => {
 });
 
 renderHome();
+$("#app-version").textContent = `v${APP_VERSION}`;

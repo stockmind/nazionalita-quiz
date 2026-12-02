@@ -46,6 +46,8 @@ Criterio di completamento: `npm test` e `npm run test:e2e` entrambi verdi. Non d
 
 Deploy: commit su `main` + `git push`. Netlify ha build command vuoto e publish directory `.`; ogni push ricostruisce. **Non usare la Netlify CLI di questo ambiente**: è autenticata a un account diverso da quello del sito. Il deploy passa solo da GitHub.
 
+La versione visibile nel footer corrisponde a `package.json`. A ogni rilascio, incrementa quella versione e aggiorna lo stesso `?v=` su CSS e su tutti gli URL degli ES modules in `index.html` e negli import JS. `Cache-Control: no-cache, must-revalidate` in `netlify.toml` fa rivalidare le risorse; i nuovi URL evitano di riusare i file della versione precedente.
+
 Verifica post-deploy: apri https://quixin.netlify.app, controlla che il titolo sia "Nazioni Quest", avvia una lezione, rispondi e ricarica per vedere i progressi. Se serve, confronta il commit con `git log -1`.
 
 ## Mappa dei file
@@ -173,7 +175,7 @@ Chiave `nazioni-quest:v4` (migra automaticamente v1, v2 e v3 preservando progres
 - Bottoni con bordo inferiore 3D; focus visibile; `prefers-reduced-motion` rispettato.
 - Testi dinamici sempre con `escapeHtml` (le risposte digitate finiscono nel feedback).
 - Il feedback ha `role="status"`; il focus va sul pulsante "Continua"; il main riceve il focus al cambio schermata.
-- Contratti e2e: `data-testid` = `prompt-card`, `prompt`, `answer`, `check`, `hint`, `feedback`, `feedback-answer`, `capitalization-tip`, `custom-start`, `explain`, `next`, `hearts`, `score`, `xp-gained`, `mistakes`. Non rinominarli senza aggiornare i test.
+- Contratti e2e: `data-testid` = `prompt-card`, `prompt`, `quiz-mode`, `answer`, `check`, `hint`, `feedback`, `feedback-answer`, `capitalization-tip`, `custom-start`, `explain`, `next`, `hearts`, `score`, `xp-gained`, `mistakes`. Non rinominarli senza aggiornare i test.
 - Il prompt ha `data-country`, `data-exercise`, `data-prompt-lang`; gli e2e li usano per calcolare la risposta attesa dal dataset.
 
 ## Test
