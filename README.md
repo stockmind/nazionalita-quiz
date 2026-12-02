@@ -14,6 +14,7 @@ Sito live: **https://quixin.netlify.app** · repository: **https://github.com/st
 - Gamification: XP, 9 livelli, serie giornaliera, 3 vite a lezione, 9 trofei, ripasso dilazionato, suggerimenti, suoni e coriandoli.
 - Interfaccia Duolingo-style, mobile-first, accessibile e senza dipendenze runtime.
 - La modalità attiva è indicata durante il quiz; la versione è visibile nel footer e gli asset vengono aggiornati con ogni rilascio.
+- Toccando l'etichetta della modalità durante il quiz si apre l'elenco completo dei paesi e delle aree possibili per quella partita.
 - Test unitari (Node) ed end-to-end (Playwright, desktop + mobile).
 - Deploy immediato su Netlify (nessuna build).
 

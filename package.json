@@ -1,6 +1,6 @@
 {
   "name": "nazionalita-quiz",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "private": true,
   "description": "Quiz gamificato per imparare paesi e nazionalità in inglese",
   "type": "module",

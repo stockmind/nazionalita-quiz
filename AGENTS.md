@@ -175,13 +175,13 @@ Chiave `nazioni-quest:v4` (migra automaticamente v1, v2 e v3 preservando progres
 - Bottoni con bordo inferiore 3D; focus visibile; `prefers-reduced-motion` rispettato.
 - Testi dinamici sempre con `escapeHtml` (le risposte digitate finiscono nel feedback).
 - Il feedback ha `role="status"`; il focus va sul pulsante "Continua"; il main riceve il focus al cambio schermata.
-- Contratti e2e: `data-testid` = `prompt-card`, `prompt`, `quiz-mode`, `answer`, `check`, `hint`, `feedback`, `feedback-answer`, `capitalization-tip`, `custom-start`, `explain`, `next`, `hearts`, `score`, `xp-gained`, `mistakes`. Non rinominarli senza aggiornare i test.
+- Contratti e2e: `data-testid` = `prompt-card`, `prompt`, `quiz-mode`, `quiz-pool-list`, `answer`, `check`, `hint`, `feedback`, `feedback-answer`, `capitalization-tip`, `custom-start`, `explain`, `next`, `hearts`, `score`, `xp-gained`, `mistakes`. L'etichetta modalità apre la lista completa della pool. Non rinominarli senza aggiornare i test.
 - Il prompt ha `data-country`, `data-exercise`, `data-prompt-lang`; gli e2e li usano per calcolare la risposta attesa dal dataset.
 
 ## Test
 
 - Unit (`tests/unit`): integrità dati, normalizzazione grafie, maiuscole inglesi, lista della verifica, esercizi e sblocco, selezione pesata, XP/livelli, store, impostazioni custom, streak, trofei, localStorage corrotto.
-- E2E (`tests/e2e`): home, maiuscole obbligatorie, partita semplice con la lista della verifica e nuova sfida nella stessa modalità, quiz su misura (continenti o lista della verifica, oltre 10 domande e scelte salvate), hint, 10/10 + persistenza al reload, modalità, risposta vuota, pronuncia (speechSynthesis stubbata), reset, ripasso errori, overflow mobile.
+- E2E (`tests/e2e`): home, maiuscole obbligatorie, partita semplice con la lista della verifica e nuova sfida nella stessa modalità, pool visibile dal quiz, quiz su misura (continenti o lista della verifica, oltre 10 domande e scelte salvate), hint, 10/10 + persistenza al reload, modalità, risposta vuota, pronuncia (speechSynthesis stubbata), reset, ripasso errori, overflow mobile.
 - I test e2e girano contro `python3 -m http.server` avviato da Playwright; non serve un server già attivo.
 - Aggiungi un test per ogni comportamento nuovo; per i dati, estendi la tabella dei casi insidiosi invece di testare solo la lunghezza.
 

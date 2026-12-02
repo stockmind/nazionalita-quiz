@@ -1,5 +1,5 @@
 // Interfaccia e flusso del gioco. Tutto statico, progressi in localStorage.
-import { COUNTRIES, COUNTRY_BY_ID, CONTINENTS, STUDY_LIST_COUNTRIES } from "./data.js?v=1.0.1";
+import { COUNTRIES, COUNTRY_BY_ID, CONTINENTS, STUDY_LIST_COUNTRIES } from "./data.js?v=1.0.2";
 import {
   buildSession,
   checkQuestion,
@@ -7,8 +7,8 @@ import {
   xpForAnswer,
   MAX_HEARTS,
   LESSON_SIZE,
-} from "./engine.js?v=1.0.1";
-import { createStore, ACHIEVEMENTS, masteredCount } from "./store.js?v=1.0.1";
+} from "./engine.js?v=1.0.2";
+import { createStore, ACHIEVEMENTS, masteredCount } from "./store.js?v=1.0.2";
 
 const APP_VERSION = new URL(import.meta.url).searchParams.get("v") ?? "dev";
 const store = createStore();
@@ -410,7 +410,13 @@ function renderQuestion() {
       </div>
 
       <section class="quiz-card card">
-        <div class="quiz-mode-badge" data-testid="quiz-mode"><span aria-hidden="true">${modeIcon}</span><span>Modalità: <strong>${escapeHtml(modeTitle)}</strong></span></div>
+        <details class="quiz-mode-popover" data-testid="quiz-pool">
+          <summary class="quiz-mode-badge" data-testid="quiz-mode"><span aria-hidden="true">${modeIcon}</span><span>Modalità: <strong>${escapeHtml(modeTitle)}</strong></span><span aria-hidden="true">⌄</span></summary>
+          <div class="quiz-pool-panel" role="region" aria-label="Voci possibili in questa partita">
+            <p>In questa partita possono uscire <b>${session.poolIds.length} voci</b>:</p>
+            <ul data-testid="quiz-pool-list">${session.poolIds.map((id) => `<li>${escapeHtml(COUNTRY_BY_ID[id].flag)} ${escapeHtml(COUNTRY_BY_ID[id].en)}</li>`).join("")}</ul>
+          </div>
+        </details>
         <p class="question">${escapeHtml(q.question)} · ${number}/${total}</p>
         <div class="prompt-card" data-testid="prompt-card" data-country="${escapeHtml(q.countryId)}" data-exercise="${escapeHtml(q.exerciseId)}" data-prompt-lang="${escapeHtml(q.promptLang)}">
           ${q.promptLang === "en" ? speakButton(q.prompt, "Ascolta la parola inglese") : ""}

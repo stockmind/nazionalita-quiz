@@ -526,8 +526,31 @@ main { flex: 1; }
   color: var(--green-dark);
   font-size: 14px;
   font-weight: 800;
+  cursor: pointer;
+  list-style: none;
 }
+.quiz-mode-badge::-webkit-details-marker { display: none; }
 .quiz-mode-badge strong { font-weight: 900; }
+.quiz-mode-popover { position: relative; z-index: 2; }
+.quiz-pool-panel {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 50%;
+  width: min(360px, calc(100vw - 40px));
+  max-height: 48vh;
+  overflow: auto;
+  padding: 14px;
+  transform: translateX(-50%);
+  border: 2px solid var(--line);
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 8px 24px rgba(44, 44, 60, 0.18);
+  text-align: left;
+}
+.quiz-pool-panel p { margin: 0 0 10px; font-size: 13px; }
+.quiz-pool-panel ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px 12px; margin: 0; padding: 0; list-style: none; }
+.quiz-pool-panel li { font-size: 12px; font-weight: 700; }
+.quiz-mode-popover summary:focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; }
 
 .question {
   color: var(--muted);
