@@ -1,5 +1,5 @@
 // Motore puro, senza DOM: normalizzazione risposte, esercizi, selezione e punteggi.
-import { COUNTRIES } from "./data.js?v=1.0.2";
+import { COUNTRIES } from "./data.js?v=1.0.5";
 
 export const LEVELS = [
   { min: 0, title: "Curioso" },

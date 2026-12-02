@@ -531,6 +531,7 @@ main { flex: 1; }
 }
 .quiz-mode-badge::-webkit-details-marker { display: none; }
 .quiz-mode-badge strong { font-weight: 900; }
+.quiz-mode-chevron { width: 8px; height: 8px; flex: 0 0 auto; align-self: center; margin-left: 3px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: translateY(-2px) rotate(45deg); }
 .quiz-mode-popover { position: relative; z-index: 2; }
 .quiz-pool-panel {
   position: absolute;

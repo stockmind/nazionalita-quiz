@@ -31,9 +31,9 @@ async function answerWith(page, value) {
 test("home, suggerimento e risposta corretta", async ({ page }) => {
   await openApp(page);
   await expect(page.locator("h1")).toContainText("nazionalità");
-  await expect(page.locator("#app-version")).toHaveText("v1.0.2");
-  await expect(page.locator('link[href^="css/styles.css"]')).toHaveAttribute("href", /\?v=1\.0\.2$/);
-  await expect(page.locator('script[type="module"]')).toHaveAttribute("src", /\?v=1\.0\.2$/);
+  await expect(page.locator("#app-version")).toHaveText("v1.0.5");
+  await expect(page.locator('link[href^="css/styles.css"]')).toHaveAttribute("href", /\?v=1\.0\.5$/);
+  await expect(page.locator('script[type="module"]')).toHaveAttribute("src", /\?v=1\.0\.5$/);
 
   await page.getByRole("button", { name: /Nuova sfida/i }).click();
   await expect(page.getByTestId("quiz-mode")).toContainText("Misto");
@@ -158,7 +158,7 @@ test("il quiz su misura rispetta aree, quantità e argomento scelti", async ({ p
   await page.getByTestId("custom-start").click();
   await page.getByTestId("quiz-mode").click();
   await expect(page.getByTestId("quiz-pool-list").locator("li")).toHaveCount(6);
-  await expect(page.getByTestId("quiz-pool-list")).toContainText("New Zealand");
+  await expect(page.getByTestId("quiz-pool-list")).toContainText("Nuova Zelanda");
   await page.getByTestId("quiz-mode").click();
 
   const countryIds = [];
@@ -196,8 +196,8 @@ test("il quiz su misura può usare solo la lista della verifica", async ({ page 
   await expect(page.getByTestId("quiz-mode")).toContainText("Paesi · Lista della verifica");
   await page.getByTestId("quiz-mode").click();
   await expect(page.getByTestId("quiz-pool-list").locator("li")).toHaveCount(51);
-  await expect(page.getByTestId("quiz-pool-list")).toContainText("Great Britain");
-  await expect(page.getByTestId("quiz-pool-list")).toContainText("New Zealand");
+  await expect(page.getByTestId("quiz-pool-list")).toContainText("Gran Bretagna");
+  await expect(page.getByTestId("quiz-pool-list")).toContainText("Nuova Zelanda");
   await page.getByTestId("quiz-mode").click();
 
   for (let i = 0; i < 2; i += 1) {
@@ -237,7 +237,9 @@ test("la partita semplice usa solo la lista della verifica", async ({ page }) =>
   await expect(page.getByTestId("quiz-mode")).toContainText("Lista della verifica");
   await page.getByTestId("quiz-mode").click();
   await expect(page.getByTestId("quiz-pool-list").locator("li")).toHaveCount(51);
-  await expect(page.getByTestId("quiz-pool-list")).toContainText("England");
+  await expect(page.getByTestId("quiz-pool-list")).toContainText("Inghilterra");
+  const italianNames = await page.getByTestId("quiz-pool-list").locator("li").evaluateAll((items) => items.map((item) => item.dataset.poolName));
+  expect(italianNames).toEqual([...italianNames].sort((a, b) => a.localeCompare(b, "it")));
   await page.getByTestId("quiz-mode").click();
 
   for (let i = 0; i < 10; i += 1) {

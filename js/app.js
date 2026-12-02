@@ -1,5 +1,5 @@
 // Interfaccia e flusso del gioco. Tutto statico, progressi in localStorage.
-import { COUNTRIES, COUNTRY_BY_ID, CONTINENTS, STUDY_LIST_COUNTRIES } from "./data.js?v=1.0.2";
+import { COUNTRIES, COUNTRY_BY_ID, CONTINENTS, STUDY_LIST_COUNTRIES } from "./data.js?v=1.0.5";
 import {
   buildSession,
   checkQuestion,
@@ -7,8 +7,8 @@ import {
   xpForAnswer,
   MAX_HEARTS,
   LESSON_SIZE,
-} from "./engine.js?v=1.0.2";
-import { createStore, ACHIEVEMENTS, masteredCount } from "./store.js?v=1.0.2";
+} from "./engine.js?v=1.0.5";
+import { createStore, ACHIEVEMENTS, masteredCount } from "./store.js?v=1.0.5";
 
 const APP_VERSION = new URL(import.meta.url).searchParams.get("v") ?? "dev";
 const store = createStore();
@@ -398,6 +398,7 @@ function renderQuestion() {
     ? MODES["lista-verifica"].title
     : `${MODES[session.mode]?.title ?? "Misto"}${isStudyList ? " · Lista della verifica" : ""}`;
   const modeIcon = MODES[session.mode]?.icon ?? MODES.misto.icon;
+  const poolCountries = session.poolIds.map((id) => COUNTRY_BY_ID[id]).sort((a, b) => a.it.localeCompare(b.it, "it"));
 
   screens.quiz.innerHTML = `
     <div class="quiz-wrap">
@@ -411,10 +412,10 @@ function renderQuestion() {
 
       <section class="quiz-card card">
         <details class="quiz-mode-popover" data-testid="quiz-pool">
-          <summary class="quiz-mode-badge" data-testid="quiz-mode"><span aria-hidden="true">${modeIcon}</span><span>Modalità: <strong>${escapeHtml(modeTitle)}</strong></span><span aria-hidden="true">⌄</span></summary>
+          <summary class="quiz-mode-badge" data-testid="quiz-mode"><span aria-hidden="true">${modeIcon}</span><span>Modalità: <strong>${escapeHtml(modeTitle)}</strong></span><span class="quiz-mode-chevron" aria-hidden="true"></span></summary>
           <div class="quiz-pool-panel" role="region" aria-label="Voci possibili in questa partita">
             <p>In questa partita possono uscire <b>${session.poolIds.length} voci</b>:</p>
-            <ul data-testid="quiz-pool-list">${session.poolIds.map((id) => `<li>${escapeHtml(COUNTRY_BY_ID[id].flag)} ${escapeHtml(COUNTRY_BY_ID[id].en)}</li>`).join("")}</ul>
+            <ul data-testid="quiz-pool-list">${poolCountries.map((country) => `<li data-pool-name="${escapeHtml(country.it)}">${escapeHtml(country.flag)} ${escapeHtml(country.it)}</li>`).join("")}</ul>
           </div>
         </details>
         <p class="question">${escapeHtml(q.question)} · ${number}/${total}</p>
