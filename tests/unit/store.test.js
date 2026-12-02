@@ -144,9 +144,20 @@ test("salva e ripropone le impostazioni del quiz su misura", () => {
   const second = createStore(storage, () => Date.now());
   assert.deepEqual(second.getState().settings.customQuiz, {
     continents: ["Oceania"],
+    source: "continenti",
     size: 4,
     kind: "paesi",
   });
+});
+
+test("il quiz su misura salva la lista verifica come set", () => {
+  const storage = memoryStorage();
+  const first = createStore(storage, () => Date.now());
+  first.setCustomQuiz({ source: "lista-verifica", size: 60, kind: "paesi" });
+
+  const second = createStore(storage, () => Date.now());
+  assert.equal(second.getState().settings.customQuiz.source, "lista-verifica");
+  assert.equal(second.getState().settings.customQuiz.size, 51);
 });
 
 test("salva e valida l'ultima modalità da riproporre", () => {
@@ -172,10 +183,11 @@ test("migra i progressi v1 aggiungendo le nuove impostazioni senza azzerarli", (
 
   const store = createStore(storage, () => Date.now());
 
-  assert.equal(store.getState().version, 3);
+  assert.equal(store.getState().version, 4);
   assert.equal(store.getState().xp, 245);
   assert.deepEqual(store.getState().mastery, old.mastery);
   assert.deepEqual(store.getState().settings.customQuiz.continents, ["Europa", "America", "Asia", "Africa", "Oceania"]);
+  assert.equal(store.getState().settings.customQuiz.source, "continenti");
   assert.equal(store.getState().settings.lastChallenge, null);
   assert.ok(JSON.parse(storage.dump()));
 });

@@ -107,7 +107,7 @@ test("dieci risposte giuste, XP, trofeo e persistenza dopo il reload", async ({ 
   await expect(page.getByTestId("score")).toContainText("10 su 10");
   await expect(page.getByTestId("xp-gained")).toContainText("165 XP");
 
-  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("nazioni-quest:v3")));
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem("nazioni-quest:v4")));
   expect(saved.xp).toBe(165);
   expect(saved.totals.lessons).toBe(1);
   expect(saved.totals.perfectLessons).toBe(1);
@@ -173,6 +173,31 @@ test("il quiz su misura rispetta aree, quantità e argomento scelti", async ({ p
   await expect(page.getByLabel("Europa")).not.toBeChecked();
   await expect(page.locator('[name="custom-kind"][value="paesi"]')).toBeChecked();
   await expect(page.locator("#custom-size")).toHaveValue("3");
+});
+
+test("il quiz su misura può usare solo la lista della verifica", async ({ page }) => {
+  await openApp(page);
+  await page.getByRole("button", { name: /Su misura/i }).click();
+  await page.getByLabel("Lista della verifica").check();
+  await expect(page.locator("#custom-size")).toHaveAttribute("max", "51");
+  await expect(page.locator("#custom-continents")).toBeHidden();
+  await page.locator('[name="custom-kind"][value="paesi"]').check();
+  await page.locator("#custom-size").fill("2");
+  await page.getByTestId("custom-start").click();
+
+  for (let i = 0; i < 2; i += 1) {
+    const question = await readQuestion(page);
+    expect(STUDY_LIST_COUNTRIES.some((country) => country.id === question.countryId)).toBe(true);
+    expect(question.exerciseId).toBe("paese_it_en");
+    await answerWith(page, question.answers[0]);
+    await page.getByTestId("next").click();
+  }
+
+  await page.getByRole("button", { name: "🏠 Torna alla home", exact: true }).click();
+  await page.reload();
+  await page.getByRole("button", { name: /Su misura/i }).click();
+  await expect(page.getByLabel("Lista della verifica")).toBeChecked();
+  await expect(page.locator("#custom-size")).toHaveValue("2");
 });
 
 test("il quiz su misura permette più di dieci domande", async ({ page }) => {

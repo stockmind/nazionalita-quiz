@@ -290,6 +290,13 @@ function renderHome() {
     <section id="custom-config" class="custom-config card" aria-label="Quiz su misura" hidden>
       <form id="custom-form">
         <fieldset>
+          <legend>Set di domande</legend>
+          <div class="custom-options">
+            <label><input type="radio" name="custom-source" value="continenti"${customQuiz.source === "continenti" ? " checked" : ""}><span>Per aree geografiche</span></label>
+            <label><input type="radio" name="custom-source" value="lista-verifica"${customQuiz.source === "lista-verifica" ? " checked" : ""}><span>Lista della verifica</span></label>
+          </div>
+        </fieldset>
+        <fieldset id="custom-continents"${customQuiz.source === "lista-verifica" ? " hidden" : ""}>
           <legend>Aree geografiche</legend>
           <div class="custom-checks">
             ${CONTINENTS.map((continent) => `<label><input type="checkbox" name="custom-continent" value="${escapeHtml(continent)}"${customQuiz.continents.includes(continent) ? " checked" : ""}><span>${escapeHtml(continent)}</span></label>`).join("")}
@@ -304,8 +311,8 @@ function renderHome() {
           </div>
         </fieldset>
         <label class="custom-size-label" for="custom-size">Numero di domande</label>
-        <input id="custom-size" name="custom-size" type="number" min="1" max="${COUNTRIES.length}" value="${customQuiz.size}" inputmode="numeric">
-        <p id="custom-size-help" class="custom-help">Da 1 a ${COUNTRIES.length} domande.</p>
+        <input id="custom-size" name="custom-size" type="number" min="1" max="${customQuiz.source === "lista-verifica" ? STUDY_LIST_COUNTRIES.length : COUNTRIES.length}" value="${customQuiz.size}" inputmode="numeric">
+        <p id="custom-size-help" class="custom-help">Da 1 a ${customQuiz.source === "lista-verifica" ? STUDY_LIST_COUNTRIES.length : COUNTRIES.length} domande.</p>
         <div class="custom-actions">
           <button class="btn btn-primary" type="submit" data-testid="custom-start">Inizia il quiz</button>
           <button class="btn btn-ghost" type="button" data-action="toggle-custom">Chiudi</button>
@@ -353,15 +360,22 @@ function startSession(mode = "misto", poolIds = null, size = LESSON_SIZE) {
 }
 
 function updateCustomSizeLimit() {
+  const source = screens.home.querySelector('[name="custom-source"]:checked')?.value;
   const selected = new Set([...screens.home.querySelectorAll('[name="custom-continent"]:checked')].map((input) => input.value));
-  const available = COUNTRIES.filter((country) => selected.has(country.continent)).length;
+  const continents = $("#custom-continents", screens.home);
+  continents.hidden = source === "lista-verifica";
+  const available = source === "lista-verifica"
+    ? STUDY_LIST_COUNTRIES.length
+    : COUNTRIES.filter((country) => selected.has(country.continent)).length;
   const maximum = available;
   const input = $("#custom-size");
   input.max = String(Math.max(1, maximum));
   input.disabled = maximum === 0;
   if (!maximum || Number(input.value) > maximum) input.value = String(maximum || 1);
   $("#custom-size-help").textContent = maximum
-    ? `Da 1 a ${maximum} domande per le aree scelte.`
+    ? source === "lista-verifica"
+      ? `Da 1 a ${maximum} domande nella lista della verifica.`
+      : `Da 1 a ${maximum} domande per le aree scelte.`
     : "Scegli almeno un'area geografica.";
 }
 
@@ -807,8 +821,11 @@ document.addEventListener("click", (event) => {
 document.addEventListener("submit", (event) => {
   if (event.target.id === "custom-form") {
     event.preventDefault();
+    const source = new FormData(event.target).get("custom-source");
     const selected = new Set([...event.target.querySelectorAll('[name="custom-continent"]:checked')].map((input) => input.value));
-    const pool = COUNTRIES.filter((country) => selected.has(country.continent));
+    const pool = source === "lista-verifica"
+      ? STUDY_LIST_COUNTRIES
+      : COUNTRIES.filter((country) => selected.has(country.continent));
     if (!pool.length) {
       toast("Scegli almeno un'area geografica per iniziare.");
       return;
@@ -816,7 +833,7 @@ document.addEventListener("submit", (event) => {
     const kind = new FormData(event.target).get("custom-kind");
     const mode = kind === "entrambi" ? "personalizzato" : kind;
     const size = Math.min(Number($("#custom-size").value) || 1, pool.length);
-    store.setCustomQuiz({ continents: [...selected], size, kind });
+    store.setCustomQuiz({ continents: [...selected], source, size, kind });
     startSession(mode, pool.map((country) => country.id), size);
     return;
   }
@@ -827,7 +844,7 @@ document.addEventListener("submit", (event) => {
 });
 
 document.addEventListener("change", (event) => {
-  if (event.target.matches('[name="custom-continent"]')) updateCustomSizeLimit();
+  if (event.target.matches('[name="custom-continent"], [name="custom-source"]')) updateCustomSizeLimit();
 });
 
 // Numeri 1-4 per scegliere al volo il tipo di allenamento dalla home.

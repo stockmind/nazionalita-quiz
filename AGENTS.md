@@ -140,18 +140,18 @@ Se cambi il feedback, mantieni la coppia e la nota: sono il requisito didattico 
 - **Streak**: giorni consecutivi in cui si conclude una lezione; si aggiorna in `finishLesson`.
 - **Padronanza**: scatola 0-5; corretta +1, sbagliata -1; scadenze 0, 1, 2, 4, 7, 15 giorni; `box >= 4` = padroneggiato.
 - **Selezione**: 10 paesi unici; peso 6 mai visti, 4 sbagliati, 2.5 scaduti, 1 padroneggiati. Esercizio scelto dal registro; "abitanti" è raro (15%) e solo dal livello 3.
-- **Quiz su misura**: filtra per continenti scelti, parte da 10 domande e permette di estendere la lezione fino a tutte le voci selezionate; contenuti: paesi, nazionalità o entrambi. Salva continenti, numero e argomento in `settings.customQuiz`.
+- **Quiz su misura**: usa continenti scelti oppure la Lista della verifica; parte da 10 domande e permette di estendere la lezione fino a tutte le voci del set. Contenuti: paesi, nazionalità o entrambi. Salva set, continenti, numero e argomento in `settings.customQuiz`.
 - **Lista della verifica**: 51 voci della scheda in `STUDY_LIST_COUNTRY_IDS`, partita standard da 10 domande su paesi e nazionalità.
 - **Nuova sfida**: ripete modalità, gruppo di paesi e quantità dell'ultima partita, anche dopo reload; la home lo mostra esplicitamente e offre **Sfida classica** come alternativa.
 - **Trofei**: definiti in `store.js` (`ACHIEVEMENTS`), sbloccati in `unlock()`.
 
 ## Storage
 
-Chiave `nazioni-quest:v3` (migra automaticamente v1 e v2 preservando progressi e XP):
+Chiave `nazioni-quest:v4` (migra automaticamente v1, v2 e v3 preservando progressi e XP):
 
 ```js
 {
-  version: 3,
+  version: 4,
   xp: 0,
   streak: { count: 0, lastDay: "YYYY-MM-DD" },
   totals: { answered, correct, lessons, perfectLessons },
@@ -159,7 +159,7 @@ Chiave `nazioni-quest:v3` (migra automaticamente v1 e v2 preservando progressi e
   achievements: { [id]: timestamp },
   settings: {
     sound: true,
-    customQuiz: { continents: ["Europa", "America", "Asia", "Africa", "Oceania"], size: 10, kind: "entrambi" },
+    customQuiz: { source: "continenti", continents: ["Europa", "America", "Asia", "Africa", "Oceania"], size: 10, kind: "entrambi" },
     lastChallenge: { mode: "lista-verifica", poolIds: ["italia", "francia"], size: 10 }
   }
 }
@@ -179,7 +179,7 @@ Chiave `nazioni-quest:v3` (migra automaticamente v1 e v2 preservando progressi e
 ## Test
 
 - Unit (`tests/unit`): integrità dati, normalizzazione grafie, maiuscole inglesi, lista della verifica, esercizi e sblocco, selezione pesata, XP/livelli, store, impostazioni custom, streak, trofei, localStorage corrotto.
-- E2E (`tests/e2e`): home, maiuscole obbligatorie, partita semplice con la lista della verifica e nuova sfida nella stessa modalità, quiz su misura (continenti, oltre 10 domande e scelte salvate), hint, 10/10 + persistenza al reload, modalità, risposta vuota, pronuncia (speechSynthesis stubbata), reset, ripasso errori, overflow mobile.
+- E2E (`tests/e2e`): home, maiuscole obbligatorie, partita semplice con la lista della verifica e nuova sfida nella stessa modalità, quiz su misura (continenti o lista della verifica, oltre 10 domande e scelte salvate), hint, 10/10 + persistenza al reload, modalità, risposta vuota, pronuncia (speechSynthesis stubbata), reset, ripasso errori, overflow mobile.
 - I test e2e girano contro `python3 -m http.server` avviato da Playwright; non serve un server già attivo.
 - Aggiungi un test per ogni comportamento nuovo; per i dati, estendi la tabella dei casi insidiosi invece di testare solo la lunghezza.
 

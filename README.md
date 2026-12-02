@@ -8,7 +8,7 @@ Sito live: **https://quixin.netlify.app** · repository: **https://github.com/st
 - 5 tipi di esercizio: paese IT→EN, nazionalità IT→EN, paese EN→nazionalità, nazionalità EN→IT, abitanti EN.
 - Dopo ogni risposta la spiegazione mostra **paese** e **nazionalità** affiancati, con la traduzione italiana.
 - Le risposte inglesi richiedono le maiuscole corrette; gli errori di maiuscola vengono segnalati.
-- Quiz su misura: scegli i continenti, quante domande fare e paesi, nazionalità o entrambi (10 domande all'avvio). Le scelte vengono salvate.
+- Quiz su misura: scegli continenti o la lista della verifica, quante domande fare e paesi, nazionalità o entrambi (10 domande all'avvio). Le scelte vengono salvate.
 - Partita semplice con le 51 voci della scheda di verifica.
 - Pronuncia con un pulsante 🔊 su ogni parola inglese (voce inglese di sistema, `en-GB` preferita; nessun file audio da scaricare).
 - Gamification: XP, 9 livelli, serie giornaliera, 3 vite a lezione, 9 trofei, ripasso dilazionato, suggerimenti, suoni e coriandoli.
@@ -36,7 +36,7 @@ npm run test:e2e     # end-to-end: flusso completo, persistenza, mobile
 npm run test:all     # tutto
 ```
 
-I test unitari verificano anche l'integrità del dataset: campi obbligatori, id unici, traduzioni "insidiose" (Dutch, Swiss, Filipino, Ivorian…), forme plurali irregolari, lunghezza e semplicità dei consigli. Gli e2e (30, desktop + mobile) coprono home, maiuscole obbligatorie, partita semplice con la lista della verifica e ripetizione della stessa modalità dopo una sconfitta o un reload, personalizzazione e salvataggio delle scelte, suggerimento, 10/10, persistenza, modalità, risposta vuota, pronuncia, azzeramento, ripasso degli errori e overflow su mobile.
+I test unitari verificano anche l'integrità del dataset: campi obbligatori, id unici, traduzioni "insidiose" (Dutch, Swiss, Filipino, Ivorian…), forme plurali irregolari, lunghezza e semplicità dei consigli. Gli e2e (32, desktop + mobile) coprono home, maiuscole obbligatorie, partita semplice con la lista della verifica e ripetizione della stessa modalità dopo una sconfitta o un reload, quiz su misura per continenti o lista della verifica e salvataggio delle scelte, suggerimento, 10/10, persistenza, modalità, risposta vuota, pronuncia, azzeramento, ripasso degli errori e overflow su mobile.
 
 ## Deploy su Netlify
 
@@ -80,7 +80,7 @@ AGENTS.md             contesto operativo per agenti che riprendono il progetto
 
 Il quiz tiene separate le tre cose: gli esercizi "Paese" chiedono il nome del posto, quelli "Nazionalità" chiedono la parola per chi viene da lì, "Abitanti" (dal livello 3) chiede il plurale. Dopo ogni risposta la spiegazione mostra sempre la coppia completa, così il bambino non confonde *Italy* con *Italian*.
 
-La modalità **Su misura** permette di scegliere uno o più continenti, il numero di domande (parte da 10 e può arrivare a tutti i paesi delle aree selezionate) e se allenare paesi, nazionalità o entrambi. Le lezioni personalizzate non includono l'esercizio sugli abitanti.
+La modalità **Su misura** permette di scegliere un set (uno o più continenti oppure la Lista della verifica), il numero di domande e se allenare paesi, nazionalità o entrambi. Parte da 10 domande e può arrivare a tutte le voci del set. Le lezioni personalizzate non includono l'esercizio sugli abitanti.
 
 La modalità **Lista della verifica** pesca solo dalle 51 voci presenti nella scheda inviata, comprese Inghilterra, Scozia, Galles e Irlanda del Nord. **Nuova sfida** ripete modalità, gruppo di paesi e numero di domande dell'ultima partita, anche dopo aver ricaricato la pagina; la home mostra queste opzioni sotto al pulsante. **Sfida classica** avvia invece il misto standard.
 
@@ -140,7 +140,7 @@ Il pulsante 🔊 usa la **Web Speech API** del browser con una voce inglese inst
 
 ## Privacy
 
-Tutto è locale: nessuna richiesta di rete a parte il font opzionale di Google Fonts. I progressi e l'ultima modalità stanno in `localStorage` sotto la chiave `nazioni-quest:v3` e si cancellano da *I miei progressi → Azzera*. I dati v1 e v2 vengono migrati senza perdere XP o padronanza. La pronuncia usa le voci del browser/sistema, non un servizio nostro.
+Tutto è locale: nessuna richiesta di rete a parte il font opzionale di Google Fonts. I progressi e le ultime opzioni stanno in `localStorage` sotto la chiave `nazioni-quest:v4` e si cancellano da *I miei progressi → Azzera*. I dati v1, v2 e v3 vengono migrati senza perdere XP o padronanza. La pronuncia usa le voci del browser/sistema, non un servizio nostro.
 
 ## Per chi lavora al codice
 

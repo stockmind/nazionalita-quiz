@@ -1,9 +1,9 @@
 // Progressi locali (localStorage). Nessun server, nessun account.
-import { COUNTRIES, COUNTRY_BY_ID, CONTINENTS } from "./data.js";
+import { COUNTRIES, COUNTRY_BY_ID, CONTINENTS, STUDY_LIST_COUNTRIES } from "./data.js";
 import { LESSON_SIZE, levelInfo, lessonXp } from "./engine.js";
 
-export const STORAGE_KEY = "nazioni-quest:v3";
-const LEGACY_STORAGE_KEYS = ["nazioni-quest:v2", "nazioni-quest:v1"];
+export const STORAGE_KEY = "nazioni-quest:v4";
+const LEGACY_STORAGE_KEYS = ["nazioni-quest:v3", "nazioni-quest:v2", "nazioni-quest:v1"];
 
 // Intervalli del ripasso dilazionato, in giorni, per scatola 0..5.
 const BOX_DAYS = [0, 1, 2, 4, 7, 15];
@@ -25,10 +25,14 @@ function normalizeCustomQuiz(raw) {
     ? [...new Set(raw.continents.filter((continent) => CONTINENTS.includes(continent)))]
     : [];
   const selectedContinents = continents.length ? continents : [...CONTINENTS];
-  const available = COUNTRIES.filter((country) => selectedContinents.includes(country.continent)).length;
+  const source = raw?.source === "lista-verifica" ? "lista-verifica" : "continenti";
+  const available = source === "lista-verifica"
+    ? STUDY_LIST_COUNTRIES.length
+    : COUNTRIES.filter((country) => selectedContinents.includes(country.continent)).length;
   const size = Number(raw?.size);
   return {
     continents: selectedContinents,
+    source,
     size: Math.max(1, Math.min(Number.isInteger(size) ? size : LESSON_SIZE, available)),
     kind: ["paesi", "nazionalita", "entrambi"].includes(raw?.kind) ? raw.kind : "entrambi",
   };
@@ -48,7 +52,7 @@ function normalizeLastChallenge(raw) {
 
 export function defaultState() {
   return {
-    version: 3,
+    version: 4,
     xp: 0,
     streak: { count: 0, lastDay: null },
     totals: { answered: 0, correct: 0, lessons: 0, perfectLessons: 0 },
@@ -97,7 +101,7 @@ function mergeState(raw) {
   const state = {
     ...base,
     ...raw,
-    version: 3,
+    version: 4,
     streak: { ...base.streak, ...(raw.streak ?? {}) },
     totals: { ...base.totals, ...(raw.totals ?? {}) },
     settings: {
