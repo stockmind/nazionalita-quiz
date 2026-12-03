@@ -64,8 +64,19 @@ test("gli esercizi si sbloccano con il livello", () => {
 });
 
 test("ogni esercizio dichiara se il prompt è italiano o inglese", () => {
+  const expectedAnswers = {
+    paese_it_en: ["Paese", "inglese"],
+    nazionalita_it_en: ["Nazionalità", "inglese"],
+    paese_en_nazionalita: ["Nazionalità", "inglese"],
+    nazionalita_en_it: ["Nazionalità", "italiano"],
+    abitanti_en: ["Abitanti", "inglese"],
+  };
   for (const exercise of EXERCISES) {
     assert.ok(["it", "en"].includes(exercise.promptLang), `${exercise.id}: promptLang mancante`);
+    assert.deepEqual([exercise.answerType, exercise.answerLanguage], expectedAnswers[exercise.id], `${exercise.id}: dati risposta mancanti`);
+    const question = makeQuestion(COUNTRY_BY_ID.italia, exercise);
+    assert.equal(question.answerType, exercise.answerType);
+    assert.equal(question.answerLanguage, exercise.answerLanguage);
   }
   const byId = Object.fromEntries(EXERCISES.map((e) => [e.id, e.promptLang]));
   assert.equal(byId.paese_it_en, "it");

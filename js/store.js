@@ -1,6 +1,6 @@
 // Progressi locali (localStorage). Nessun server, nessun account.
-import { COUNTRIES, COUNTRY_BY_ID, CONTINENTS, STUDY_LIST_COUNTRIES } from "./data.js?v=1.0.5";
-import { LESSON_SIZE, levelInfo, lessonXp } from "./engine.js?v=1.0.5";
+import { COUNTRIES, COUNTRY_BY_ID, CONTINENTS, STUDY_LIST_COUNTRIES } from "./data.js?v=1.0.6";
+import { LESSON_SIZE, levelInfo, lessonXp } from "./engine.js?v=1.0.6";
 
 export const STORAGE_KEY = "nazioni-quest:v4";
 const LEGACY_STORAGE_KEYS = ["nazioni-quest:v3", "nazioni-quest:v2", "nazioni-quest:v1"];

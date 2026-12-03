@@ -104,7 +104,7 @@ Regole:
 
 ## Esercizi e flusso
 
-Registro `EXERCISES` in `js/engine.js`. Ogni esercizio ha `id`, `mode`, `minLevel`, `label`, `question`, `promptLang` (`it`/`en`), `prompt(country)`, `sub(country)`, `answers(country)`. Le modalità sono `misto`, `paesi`, `nazionalita`, `personalizzato`, `ripasso`; la mappa `MODE_EXERCISES` decide quali esercizi entrano. La modalità personalizzata mescola solo esercizi su paesi e nazionalità, senza abitanti.
+Registro `EXERCISES` in `js/engine.js`. Ogni esercizio ha `id`, `mode`, `minLevel`, `label`, `question`, `answerType`, `answerLanguage`, `promptLang` (`it`/`en`), `prompt(country)`, `sub(country)`, `answers(country)`. `answerType` e `answerLanguage` alimentano l'istruzione grande sopra la domanda, così il bambino vede se deve rispondere con paese/nazionalità/abitanti e in quale lingua. Le modalità sono `misto`, `paesi`, `nazionalita`, `personalizzato`, `ripasso`; la mappa `MODE_EXERCISES` decide quali esercizi entrano. La modalità personalizzata mescola solo esercizi su paesi e nazionalità, senza abitanti.
 
 - `paese_it_en`: prompt italiano, risposta = nome del paese inglese.
 - `nazionalita_it_en`: prompt italiano, risposta = nazionalità inglese.
@@ -175,7 +175,7 @@ Chiave `nazioni-quest:v4` (migra automaticamente v1, v2 e v3 preservando progres
 - Bottoni con bordo inferiore 3D; focus visibile; `prefers-reduced-motion` rispettato.
 - Testi dinamici sempre con `escapeHtml` (le risposte digitate finiscono nel feedback).
 - Il feedback ha `role="status"`; il focus va sul pulsante "Continua"; il main riceve il focus al cambio schermata.
-- Contratti e2e: `data-testid` = `prompt-card`, `prompt`, `quiz-mode`, `quiz-pool-list`, `answer`, `check`, `hint`, `feedback`, `feedback-answer`, `capitalization-tip`, `custom-start`, `explain`, `next`, `hearts`, `score`, `xp-gained`, `mistakes`. L'etichetta modalità apre la lista completa della pool. Non rinominarli senza aggiornare i test.
+- Contratti e2e: `data-testid` = `prompt-card`, `prompt`, `quiz-mode`, `quiz-pool-list`, `question-instruction`, `question-kind`, `question-language`, `answer`, `check`, `hint`, `feedback`, `feedback-answer`, `capitalization-tip`, `custom-start`, `explain`, `next`, `hearts`, `score`, `xp-gained`, `mistakes`. L'etichetta modalità apre la lista completa della pool. Non rinominarli senza aggiornare i test.
 - Il prompt ha `data-country`, `data-exercise`, `data-prompt-lang`; gli e2e li usano per calcolare la risposta attesa dal dataset.
 
 ## Test

@@ -1,5 +1,5 @@
 // Interfaccia e flusso del gioco. Tutto statico, progressi in localStorage.
-import { COUNTRIES, COUNTRY_BY_ID, CONTINENTS, STUDY_LIST_COUNTRIES } from "./data.js?v=1.0.5";
+import { COUNTRIES, COUNTRY_BY_ID, CONTINENTS, STUDY_LIST_COUNTRIES } from "./data.js?v=1.0.6";
 import {
   buildSession,
   checkQuestion,
@@ -7,8 +7,8 @@ import {
   xpForAnswer,
   MAX_HEARTS,
   LESSON_SIZE,
-} from "./engine.js?v=1.0.5";
-import { createStore, ACHIEVEMENTS, masteredCount } from "./store.js?v=1.0.5";
+} from "./engine.js?v=1.0.6";
+import { createStore, ACHIEVEMENTS, masteredCount } from "./store.js?v=1.0.6";
 
 const APP_VERSION = new URL(import.meta.url).searchParams.get("v") ?? "dev";
 const store = createStore();
@@ -418,7 +418,16 @@ function renderQuestion() {
             <ul data-testid="quiz-pool-list">${poolCountries.map((country) => `<li data-pool-name="${escapeHtml(country.it)}">${escapeHtml(country.flag)} ${escapeHtml(country.it)}</li>`).join("")}</ul>
           </div>
         </details>
-        <p class="question">${escapeHtml(q.question)} · ${number}/${total}</p>
+        <div class="question-instruction" data-testid="question-instruction">
+          <div class="question-tags">
+            <span class="question-kind" data-testid="question-kind">${escapeHtml(q.answerType)}</span>
+            <span class="question-language" data-testid="question-language">Risposta in ${escapeHtml(q.answerLanguage)}</span>
+          </div>
+          <div class="question-heading">
+            <h2 class="question">${escapeHtml(q.question)}</h2>
+            <span class="question-step">${number}/${total}</span>
+          </div>
+        </div>
         <div class="prompt-card" data-testid="prompt-card" data-country="${escapeHtml(q.countryId)}" data-exercise="${escapeHtml(q.exerciseId)}" data-prompt-lang="${escapeHtml(q.promptLang)}">
           ${q.promptLang === "en" ? speakButton(q.prompt, "Ascolta la parola inglese") : ""}
           <span class="prompt-flag" aria-hidden="true">${q.flag}</span>

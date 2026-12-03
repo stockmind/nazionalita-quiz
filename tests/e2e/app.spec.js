@@ -17,9 +17,18 @@ async function readQuestion(page) {
   return {
     countryId,
     exerciseId,
+    answerType: exercise.answerType,
+    answerLanguage: exercise.answerLanguage,
+    question: exercise.question,
     answers: exercise.answers(country),
     prompt: exercise.prompt(country),
   };
+}
+
+async function expectInstruction(page, question) {
+  await expect(page.getByTestId("question-kind")).toHaveText(question.answerType);
+  await expect(page.getByTestId("question-language")).toHaveText(`Risposta in ${question.answerLanguage}`);
+  await expect(page.locator(".question")).toContainText(question.question);
 }
 
 async function answerWith(page, value) {
@@ -31,19 +40,20 @@ async function answerWith(page, value) {
 test("home, suggerimento e risposta corretta", async ({ page }) => {
   await openApp(page);
   await expect(page.locator("h1")).toContainText("nazionalità");
-  await expect(page.locator("#app-version")).toHaveText("v1.0.5");
-  await expect(page.locator('link[href^="css/styles.css"]')).toHaveAttribute("href", /\?v=1\.0\.5$/);
-  await expect(page.locator('script[type="module"]')).toHaveAttribute("src", /\?v=1\.0\.5$/);
+  await expect(page.locator("#app-version")).toHaveText("v1.0.6");
+  await expect(page.locator('link[href^="css/styles.css"]')).toHaveAttribute("href", /\?v=1\.0\.6$/);
+  await expect(page.locator('script[type="module"]')).toHaveAttribute("src", /\?v=1\.0\.6$/);
 
   await page.getByRole("button", { name: /Nuova sfida/i }).click();
   await expect(page.getByTestId("quiz-mode")).toContainText("Misto");
   await expect(page.getByTestId("prompt")).toBeVisible();
+  const question = await readQuestion(page);
+  await expectInstruction(page, question);
 
   await page.getByRole("button", { name: /Suggerimento/i }).click();
   await expect(page.getByTestId("hint")).toBeVisible();
   await expect(page.getByTestId("hint")).toContainText("Inizia con");
 
-  const question = await readQuestion(page);
   await page.getByTestId("answer").fill(question.answers[0]);
   await page.getByTestId("answer").press("Enter");
 
@@ -132,6 +142,7 @@ test("le tre modalità partono con la domanda giusta", async ({ page }) => {
     await expect(page.getByTestId("prompt")).toBeVisible();
     await expect(page.getByTestId("quiz-mode")).toContainText({ paesi: "Paesi", nazionalita: "Nazionalità", ripasso: "Ripasso" }[mode]);
     const question = await readQuestion(page);
+    await expectInstruction(page, question);
     if (mode === "paesi") expect(question.exerciseId).toBe("paese_it_en");
     if (mode === "nazionalita") expect(["nazionalita_it_en", "paese_en_nazionalita", "nazionalita_en_it"]).toContain(question.exerciseId);
 
@@ -226,7 +237,7 @@ test("il quiz su misura permette più di dieci domande", async ({ page }) => {
   await page.locator("#custom-size").fill("11");
   await page.getByTestId("custom-start").click();
 
-  await expect(page.locator(".question")).toContainText("1/11");
+  await expect(page.locator(".question-step")).toHaveText("1/11");
   await page.getByRole("button", { name: "Esci dalla lezione" }).click();
   await expect(page.locator("#screen-home")).toBeVisible();
 });
@@ -267,7 +278,7 @@ test("Nuova sfida ripete la modalità Lista della verifica dopo una sconfitta", 
   const question = await readQuestion(page);
   expect(STUDY_LIST_COUNTRIES.some((country) => country.id === question.countryId)).toBe(true);
   expect(["paese_it_en", "nazionalita_it_en", "paese_en_nazionalita", "nazionalita_en_it"]).toContain(question.exerciseId);
-  await expect(page.locator(".question")).toContainText("1/10");
+  await expect(page.locator(".question-step")).toHaveText("1/10");
 });
 
 test("la home ripropone dopo il reload l'ultima modalità usata", async ({ page }) => {

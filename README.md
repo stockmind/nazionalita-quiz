@@ -13,7 +13,7 @@ Sito live: **https://quixin.netlify.app** · repository: **https://github.com/st
 - Pronuncia con un pulsante 🔊 su ogni parola inglese (voce inglese di sistema, `en-GB` preferita; nessun file audio da scaricare).
 - Gamification: XP, 9 livelli, serie giornaliera, 3 vite a lezione, 9 trofei, ripasso dilazionato, suggerimenti, suoni e coriandoli.
 - Interfaccia Duolingo-style, mobile-first, accessibile e senza dipendenze runtime.
-- La modalità attiva è indicata durante il quiz; la versione è visibile nel footer e gli asset vengono aggiornati con ogni rilascio.
+- La consegna evidenzia che cosa scrivere (paese o nazionalità) e in quale lingua; la modalità attiva è indicata durante il quiz. La versione è visibile nel footer e gli asset vengono aggiornati con ogni rilascio.
 - Toccando l'etichetta della modalità durante il quiz si apre l'elenco completo dei paesi e delle aree possibili per quella partita.
 - Test unitari (Node) ed end-to-end (Playwright, desktop + mobile).
 - Deploy immediato su Netlify (nessuna build).
@@ -103,7 +103,7 @@ Campi opzionali: `enAlt`, `natEnAlt`, `natItAlt`, `peopleEnAlt` (varianti accett
 
 ### Aggiungere un tipo di esercizio
 
-Gli esercizi sono un registro in `js/engine.js`. Un nuovo tipo è un oggetto con `id`, `mode`, `minLevel`, `question`, `promptLang`, `prompt(country)`, `sub(country)` e `answers(country)`; va aggiunto anche a `MODE_EXERCISES`. L'interfaccia è generica e lo mostra senza altre modifiche. `promptLang` (`it` o `en`) decide se mostrare il pulsante di pronuncia sul prompt.
+Gli esercizi sono un registro in `js/engine.js`. Un nuovo tipo è un oggetto con `id`, `mode`, `minLevel`, `question`, `answerType`, `answerLanguage`, `promptLang`, `prompt(country)`, `sub(country)` e `answers(country)`; va aggiunto anche a `MODE_EXERCISES`. L'interfaccia evidenzia `answerType` e `answerLanguage`; `promptLang` (`it` o `en`) decide se mostrare il pulsante di pronuncia sul prompt.
 
 ### Come funziona il ripasso
 

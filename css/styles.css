@@ -553,14 +553,35 @@ main { flex: 1; }
 .quiz-pool-panel li { font-size: 12px; font-weight: 700; }
 .quiz-mode-popover summary:focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; }
 
-.question {
-  color: var(--muted);
-  font-size: 14px;
-  font-weight: 800;
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
-  margin-bottom: 14px;
+.question-instruction {
+  margin: 0 auto 16px;
+  padding: 14px;
+  border: 2px solid #ffe89a;
+  border-radius: 18px;
+  background: #fff9df;
+  text-align: left;
 }
+.question-tags { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.question-kind, .question-language {
+  padding: 6px 11px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 900;
+  text-align: center;
+  text-transform: uppercase;
+}
+.question-kind { background: #e8f7d8; color: var(--green-dark); }
+.question-language { background: var(--blue-soft); color: var(--blue-dark); }
+.question-heading { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
+.question {
+  flex: 1;
+  margin: 0;
+  color: var(--ink);
+  font-size: clamp(18px, 4vw, 23px);
+  font-weight: 900;
+  line-height: 1.2;
+}
+.question-step { flex: 0 0 auto; color: var(--muted); font-size: 13px; font-weight: 900; }
 
 .prompt-card {
   position: relative;
