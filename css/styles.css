@@ -572,16 +572,16 @@ main { flex: 1; }
 }
 .question-kind { background: #e8f7d8; color: var(--green-dark); }
 .question-language { background: var(--blue-soft); color: var(--blue-dark); }
-.question-heading { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
+.question-heading { position: relative; margin-top: 10px; padding: 0 40px; text-align: center; }
 .question {
-  flex: 1;
   margin: 0;
   color: var(--ink);
   font-size: clamp(18px, 4vw, 23px);
   font-weight: 900;
   line-height: 1.2;
+  text-align: center;
 }
-.question-step { flex: 0 0 auto; color: var(--muted); font-size: 13px; font-weight: 900; }
+.question-step { position: absolute; top: 50%; right: 0; transform: translateY(-50%); color: var(--muted); font-size: 13px; font-weight: 900; }
 
 .prompt-card {
   position: relative;

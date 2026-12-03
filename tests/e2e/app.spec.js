@@ -40,9 +40,9 @@ async function answerWith(page, value) {
 test("home, suggerimento e risposta corretta", async ({ page }) => {
   await openApp(page);
   await expect(page.locator("h1")).toContainText("nazionalità");
-  await expect(page.locator("#app-version")).toHaveText("v1.0.6");
-  await expect(page.locator('link[href^="css/styles.css"]')).toHaveAttribute("href", /\?v=1\.0\.6$/);
-  await expect(page.locator('script[type="module"]')).toHaveAttribute("src", /\?v=1\.0\.6$/);
+  await expect(page.locator("#app-version")).toHaveText("v1.0.7");
+  await expect(page.locator('link[href^="css/styles.css"]')).toHaveAttribute("href", /\?v=1\.0\.7$/);
+  await expect(page.locator('script[type="module"]')).toHaveAttribute("src", /\?v=1\.0\.7$/);
 
   await page.getByRole("button", { name: /Nuova sfida/i }).click();
   await expect(page.getByTestId("quiz-mode")).toContainText("Misto");
@@ -141,6 +141,7 @@ test("le tre modalità partono con la domanda giusta", async ({ page }) => {
     await page.locator(`[data-start="${mode}"]`).click();
     await expect(page.getByTestId("prompt")).toBeVisible();
     await expect(page.getByTestId("quiz-mode")).toContainText({ paesi: "Paesi", nazionalita: "Nazionalità", ripasso: "Ripasso" }[mode]);
+    await expect(page.locator(".question")).toHaveCSS("text-align", "center");
     const question = await readQuestion(page);
     await expectInstruction(page, question);
     if (mode === "paesi") expect(question.exerciseId).toBe("paese_it_en");

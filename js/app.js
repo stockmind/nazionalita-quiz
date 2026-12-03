@@ -1,5 +1,5 @@
 // Interfaccia e flusso del gioco. Tutto statico, progressi in localStorage.
-import { COUNTRIES, COUNTRY_BY_ID, CONTINENTS, STUDY_LIST_COUNTRIES } from "./data.js?v=1.0.6";
+import { COUNTRIES, COUNTRY_BY_ID, CONTINENTS, STUDY_LIST_COUNTRIES } from "./data.js?v=1.0.7";
 import {
   buildSession,
   checkQuestion,
@@ -7,8 +7,8 @@ import {
   xpForAnswer,
   MAX_HEARTS,
   LESSON_SIZE,
-} from "./engine.js?v=1.0.6";
-import { createStore, ACHIEVEMENTS, masteredCount } from "./store.js?v=1.0.6";
+} from "./engine.js?v=1.0.7";
+import { createStore, ACHIEVEMENTS, masteredCount } from "./store.js?v=1.0.7";
 
 const APP_VERSION = new URL(import.meta.url).searchParams.get("v") ?? "dev";
 const store = createStore();
