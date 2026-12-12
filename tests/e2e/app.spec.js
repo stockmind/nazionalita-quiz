@@ -40,9 +40,9 @@ async function answerWith(page, value) {
 test("home, suggerimento e risposta corretta", async ({ page }) => {
   await openApp(page);
   await expect(page.locator("h1")).toContainText("nazionalità");
-  await expect(page.locator("#app-version")).toHaveText("v1.0.7");
-  await expect(page.locator('link[href^="css/styles.css"]')).toHaveAttribute("href", /\?v=1\.0\.7$/);
-  await expect(page.locator('script[type="module"]')).toHaveAttribute("src", /\?v=1\.0\.7$/);
+  await expect(page.locator("#app-version")).toHaveText("v1.1.0");
+  await expect(page.locator('link[href^="css/styles.css"]')).toHaveAttribute("href", /\?v=1\.1\.0$/);
+  await expect(page.locator('script[type="module"]')).toHaveAttribute("src", /\?v=1\.1\.0$/);
 
   await page.getByRole("button", { name: /Nuova sfida/i }).click();
   await expect(page.getByTestId("quiz-mode")).toContainText("Misto");
