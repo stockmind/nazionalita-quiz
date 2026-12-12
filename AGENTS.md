@@ -57,6 +57,7 @@ Verifica post-deploy: apri https://quixin.netlify.app, controlla che il titolo s
 | `index.html` | Guscio, meta tag, font, screen containers. |
 | `css/styles.css` | Tutto lo stile: palette, card, bottoni 3D, responsive, animazioni, reduced-motion. |
 | `js/data.js` | Dataset: 140 voci paese/area, lista verifica, `CONTINENTS` e `COUNTRY_BY_ID`. |
+| `js/school.js` | 80 parole di scuola/casa italiano → inglese (`SCHOOL_WORDS`, `SCHOOL_BY_ID`). |
 | `js/engine.js` | Puro, senza DOM: normalizzazione risposte, registro esercizi, selezione lezione, XP/livelli, hint. |
 | `js/store.js` | `localStorage`: XP, streak, padronanza, trofei, merge tollerante. |
 | `js/app.js` | Schermate, eventi, rendering, feedback, pronuncia, preferenze. |
@@ -102,23 +103,35 @@ Regole:
 4. Aggiorna il conteggio nel README se cambia.
 5. Commit separato, messaggio Conventional Commits.
 
+## Dati (`js/school.js`)
+
+Le parole della scheda "oggetti di scuola" stanno in un file separato: `{ id, it, en }` più `enAlt` opzionale. Regole:
+
+- `it` è la parola scritta sulla scheda (`Cartellone`, `Cavi`, `Pennarello indelebile`); `en` è la traduzione della scheda, con la maiuscola iniziale (`Poster`, `Felt tip pen`, `Tipp ex`).
+- L'inglese deve seguire la scheda anche quando l'uso corrente è diverso (`Squadra → Square`, `Cassa → Speaker`, `Tenda → Blind`): la verifica è su quello che il bambino ha sul foglio. Le varianti correnti vere vanno in `enAlt` (`Rubber`/`Eraser`, `Watercolor`/`Watercolour`).
+- Niente campi `tip`, `flag` o `continent`: non sono paesi. `js/app.js` usa `ITEM_BY_ID` per unire i due dataset; gli id non devono collidere (test dedicato).
+- La padronanza delle parole usa la stessa mappa `mastery` dello store, ma `masteredCount()` conta solo i paesi.
+- Le parole non entrano nei quiz su misura né nelle modalità paesi/nazionalità: si allenano solo con la modalità `oggetti`.
+- I casi insidiosi sono fissati in `tests/unit/school.test.js`.
+
 ## Esercizi e flusso
 
-Registro `EXERCISES` in `js/engine.js`. Ogni esercizio ha `id`, `mode`, `minLevel`, `label`, `question`, `answerType`, `answerLanguage`, `promptLang` (`it`/`en`), `prompt(country)`, `sub(country)`, `answers(country)`. `answerType` e `answerLanguage` alimentano l'istruzione grande sopra la domanda, così il bambino vede se deve rispondere con paese/nazionalità/abitanti e in quale lingua. Le modalità sono `misto`, `paesi`, `nazionalita`, `personalizzato`, `ripasso`; la mappa `MODE_EXERCISES` decide quali esercizi entrano. La modalità personalizzata mescola solo esercizi su paesi e nazionalità, senza abitanti.
+Registro `EXERCISES` in `js/engine.js`. Ogni esercizio ha `id`, `mode`, `minLevel`, `label`, `question`, `answerType`, `answerLanguage`, `promptLang` (`it`/`en`), `prompt(country)`, `sub(country)`, `answers(country)`. `answerType` e `answerLanguage` alimentano l'istruzione grande sopra la domanda, così il bambino vede se deve rispondere con paese/nazionalità/abitanti e in quale lingua. Le modalità sono `misto`, `paesi`, `nazionalita`, `oggetti`, `misto-verifica`, `personalizzato`, `ripasso`, `lista-verifica`; la mappa `MODE_EXERCISES` decide quali esercizi entrano. Ogni esercizio dichiara `kind` (`country` o `word`) e `chooseExercise` sceglie solo quelli adatti alla voce estratta: è così che `misto-verifica` (51 paesi della scheda + 80 oggetti) può contenere esercizi su paesi ed esercizi sulle parole. La modalità personalizzata mescola solo esercizi su paesi e nazionalità, senza abitanti.
 
 - `paese_it_en`: prompt italiano, risposta = nome del paese inglese.
 - `nazionalita_it_en`: prompt italiano, risposta = nazionalità inglese.
 - `paese_en_nazionalita`: prompt inglese, risposta = nazionalità.
 - `nazionalita_en_it`: prompt inglese, risposta = italiano.
+- `oggetto_it_en`: prompt italiano (parola della scheda), risposta = parola inglese. Unico esercizio della modalità `oggetti`, usato anche in `misto-verifica` per le voci di `js/school.js`.
 - `abitanti_en`: livello ≥ 3, prompt inglese, risposta = abitanti.
 
 `promptLang` controlla anche il pulsante di pronuncia sul prompt: si mostra solo se la parola è già inglese, per non regalare la risposta.
 
 Dopo ogni risposta `renderFeedback` mostra sempre:
 1. esito e risposta corretta; un errore dovuto alle maiuscole inglesi va segnalato come risposta sbagliata e spiegato;
-2. **coppia Paese/Nazionalità** con traduzione italiana (o Paese/Abitanti);
+2. **coppia Paese/Nazionalità** con traduzione italiana (o Paese/Abitanti; per le parole di scuola la coppia Italiano/Inglese);
 3. una nota di una riga che spiega la differenza;
-4. il consiglio mnemonico;
+4. il consiglio mnemonico (le parole di scuola non lo hanno: la loro nota è la frase "«Poster» è la parola inglese per «cartellone»");
 5. i pulsanti 🔊 per ascoltare le parole inglesi.
 Le risposte inglesi richiedono le maiuscole corrette; gli errori di maiuscola fanno perdere una vita e mostrano la spiegazione dedicata. Le risposte italiane restano senza distinzione di maiuscole.
 
@@ -200,12 +213,14 @@ Chiave `nazioni-quest:v4` (migra automaticamente v1, v2 e v3 preservando progres
 
 ## Test
 
-- Unit (`tests/unit`): integrità dati, normalizzazione grafie, maiuscole inglesi, lista della verifica, esercizi e sblocco, selezione pesata, XP/livelli, store, impostazioni custom, streak, trofei, localStorage corrotto.
-- E2E (`tests/e2e`): home, maiuscole obbligatorie, partita semplice con la lista della verifica e nuova sfida nella stessa modalità, pool visibile dal quiz, quiz su misura (continenti o lista della verifica, oltre 10 domande e scelte salvate), hint, 10/10 + persistenza al reload, modalità, risposta vuota, pronuncia (speechSynthesis stubbata), reset, ripasso errori, overflow mobile.
+- Unit (`tests/unit`): integrità dati, normalizzazione grafie, maiuscole inglesi, lista della verifica, esercizi e sblocco, selezione pesata, XP/livelli, store, impostazioni custom, streak, trofei, localStorage corrotto, dati e casi insidiosi delle parole di scuola (`school.test.js`).
+- E2E (`tests/e2e`): home, maiuscole obbligatorie, partita semplice con la lista della verifica e nuova sfida nella stessa modalità, pool visibile dal quiz, quiz su misura (continenti o lista della verifica, oltre 10 domande e scelte salvate), hint, 10/10 + persistenza al reload, modalità, modalità oggetti di scuola (parola italiana → inglese, maiuscole, pool completo), risposta vuota, pronuncia (speechSynthesis stubbata), reset, ripasso errori, overflow mobile.
 - I test e2e girano contro `python3 -m http.server` avviato da Playwright; non serve un server già attivo.
 - Aggiungi un test per ogni comportamento nuovo; per i dati, estendi la tabella dei casi insidiosi invece di testare solo la lunghezza.
 
 ## Limiti noti e prossimi passi
+
+- Il ripasso degli errori sceglie la modalità in base agli errori: solo paesi → `ripasso`, solo parole → `oggetti`, mescolati → `misto-verifica`.
 
 - 140 voci: i cinque termini relativi a Gran Bretagna/Regno Unito sono inclusi per la scheda scolastica; mancano ancora molti microstati e stati con demonimi discussi.
 - La pronuncia dipende dalle voci del dispositivo; niente IPA, niente audio versionato.

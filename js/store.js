@@ -1,6 +1,9 @@
 // Progressi locali (localStorage). Nessun server, nessun account.
-import { COUNTRIES, COUNTRY_BY_ID, CONTINENTS, STUDY_LIST_COUNTRIES } from "./data.js?v=1.1.0";
-import { LESSON_SIZE, levelInfo, lessonXp } from "./engine.js?v=1.1.0";
+import { COUNTRIES, COUNTRY_BY_ID, CONTINENTS, STUDY_LIST_COUNTRIES } from "./data.js?v=1.2.0";
+import { SCHOOL_BY_ID } from "./school.js?v=1.2.0";
+import { LESSON_SIZE, levelInfo, lessonXp } from "./engine.js?v=1.2.0";
+
+const ITEM_BY_ID = { ...COUNTRY_BY_ID, ...SCHOOL_BY_ID };
 
 export const STORAGE_KEY = "nazioni-quest:v4";
 const LEGACY_STORAGE_KEYS = ["nazioni-quest:v3", "nazioni-quest:v2", "nazioni-quest:v1"];
@@ -39,8 +42,8 @@ function normalizeCustomQuiz(raw) {
 }
 
 function normalizeLastChallenge(raw) {
-  if (!raw || !["misto", "paesi", "nazionalita", "ripasso", "personalizzato", "lista-verifica"].includes(raw.mode)) return null;
-  const ids = Array.isArray(raw.poolIds) ? [...new Set(raw.poolIds.filter((id) => COUNTRY_BY_ID[id]))] : null;
+  if (!raw || !["misto", "paesi", "nazionalita", "ripasso", "personalizzato", "lista-verifica", "oggetti", "misto-verifica"].includes(raw.mode)) return null;
+  const ids = Array.isArray(raw.poolIds) ? [...new Set(raw.poolIds.filter((id) => ITEM_BY_ID[id]))] : null;
   const poolIds = ids?.length ? ids : null;
   const size = Number(raw.size);
   return {
@@ -74,7 +77,8 @@ function previousDayKey(timestamp) {
 }
 
 export function masteredCount(state) {
-  return Object.values(state.mastery).filter((m) => m.box >= 4).length;
+  // Conta solo i paesi: le parole di scuola vivono nella stessa mappa ma non sono paesi.
+  return Object.entries(state.mastery).filter(([id, m]) => m.box >= 4 && COUNTRY_BY_ID[id]).length;
 }
 
 function unlockedAchievements(state) {

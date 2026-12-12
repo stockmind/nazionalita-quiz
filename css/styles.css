@@ -445,6 +445,23 @@ main { flex: 1; }
 .custom-help { margin: 5px 0 14px; color: var(--muted); font-size: 12px; font-weight: 700; }
 .custom-actions { display: flex; flex-wrap: wrap; gap: 10px; }
 
+/* ----------------------------------------------------------- lista parole */
+.word-list { margin-top: 14px; padding: 18px; }
+.word-list summary { cursor: pointer; font-size: 16px; font-weight: 900; }
+.word-list summary::marker { color: var(--purple); }
+.word-grid {
+  list-style: none;
+  margin: 14px 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 4px 16px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.word-grid li { padding: 4px 0; border-bottom: 1px solid var(--line); }
+
 /* --------------------------------------------------------------- badges */
 .badge-strip {
   display: flex;

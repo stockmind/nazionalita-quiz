@@ -5,7 +5,8 @@ Quiz statico e gamificato per imparare in inglese i **paesi** e le **nazionalit�
 Sito live: **https://quixin.netlify.app** · repository: **https://github.com/stockmind/nazionalita-quiz**
 
 - 140 voci tra paesi e aree del Regno Unito, su tutti i continenti, con traduzione italiana, nazionalità inglese, abitanti e un consiglio per ricordarli.
-- 5 tipi di esercizio: paese IT→EN, nazionalità IT→EN, paese EN→nazionalità, nazionalità EN→IT, abitanti EN.
+- 80 parole di scuola e di casa (cartellone, astuccio, lavagna…) con la loro traduzione inglese, allenabili nella modalità **Oggetti di scuola** o mescolate ai paesi della scheda in **Misto verifica**.
+- 6 tipi di esercizio: paese IT→EN, nazionalità IT→EN, paese EN→nazionalità, nazionalità EN→IT, abitanti EN, parola IT→EN.
 - Dopo ogni risposta la spiegazione mostra **paese** e **nazionalità** affiancati, con la traduzione italiana.
 - Le risposte inglesi richiedono le maiuscole corrette; gli errori di maiuscola vengono segnalati.
 - Quiz su misura: scegli continenti o la lista della verifica, quante domande fare e paesi, nazionalità o entrambi (10 domande all'avvio). Le scelte vengono salvate.
@@ -40,7 +41,7 @@ npm run test:e2e     # end-to-end: flusso completo, persistenza, mobile
 npm run test:all     # tutto
 ```
 
-I test unitari verificano anche l'integrità del dataset: campi obbligatori, id unici, traduzioni "insidiose" (Dutch, Swiss, Filipino, Ivorian…), forme plurali irregolari, lunghezza e semplicità dei consigli. Gli e2e (32, desktop + mobile) coprono home, maiuscole obbligatorie, partita semplice con la lista della verifica e ripetizione della stessa modalità dopo una sconfitta o un reload, quiz su misura per continenti o lista della verifica e salvataggio delle scelte, suggerimento, 10/10, persistenza, modalità, risposta vuota, pronuncia, azzeramento, ripasso degli errori e overflow su mobile.
+I test unitari verificano anche l'integrità del dataset: campi obbligatori, id unici, traduzioni "insidiose" (Dutch, Swiss, Filipino, Ivorian…), forme plurali irregolari, lunghezza e semplicità dei consigli. Gli e2e (36, desktop + mobile) coprono home, maiuscole obbligatorie, partita semplice con la lista della verifica e ripetizione della stessa modalità dopo una sconfitta o un reload, quiz su misura per continenti o lista della verifica e salvataggio delle scelte, suggerimento, 10/10, persistenza, modalità, modalità oggetti di scuola, risposta vuota, pronuncia, azzeramento, ripasso degli errori e overflow su mobile.
 
 ## Deploy su Netlify
 
@@ -68,6 +69,7 @@ npx netlify-cli deploy --prod --dir .
 index.html            guscio dell'app
 css/styles.css        stile completo (mobile-first, temi soft)
 js/data.js            dataset: un oggetto per paese + consiglio
+js/school.js          le 80 parole di scuola e di casa (italiano → inglese)
 js/engine.js          normalizzazione risposte, esercizi, selezione, XP
 js/store.js           localStorage: XP, serie, padronanza, trofei
 js/app.js             schermate e flusso del gioco, pronuncia
@@ -87,6 +89,10 @@ Il quiz tiene separate le tre cose: gli esercizi "Paese" chiedono il nome del po
 La modalità **Su misura** permette di scegliere un set (uno o più continenti oppure la Lista della verifica), il numero di domande e se allenare paesi, nazionalità o entrambi. Parte da 10 domande e può arrivare a tutte le voci del set. Le lezioni personalizzate non includono l'esercizio sugli abitanti.
 
 La modalità **Lista della verifica** pesca solo dalle 51 voci presenti nella scheda inviata, comprese Inghilterra, Scozia, Galles e Irlanda del Nord. **Nuova sfida** ripete modalità, gruppo di paesi e numero di domande dell'ultima partita, anche dopo aver ricaricato la pagina; la home mostra queste opzioni sotto al pulsante. **Sfida classica** avvia invece il misto standard.
+
+La modalità **Oggetti di scuola** usa le 80 parole della scheda sulla classe e sulla stanza (`js/school.js`): esce la parola italiana e si scrive quella inglese. Le parole usano lo stesso motore (XP, vite, suggerimento, ripasso, pronuncia) ma non entrano nel conteggio dei paesi padroneggiati; l'elenco delle voci possibili si apre dall'etichetta della modalità come per i paesi.
+
+La modalità **Misto verifica** mette nella stessa lezione le 51 voci della lista della verifica e le 80 parole di scuola (131 voci, 10 domande): ogni domanda usa l'esercizio adatto alla voce, paese o parola che sia. È la modalità da usare quando la verifica copre entrambe le schede.
 
 ### Aggiungere un paese
 

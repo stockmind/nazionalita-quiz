@@ -1,5 +1,5 @@
 // Motore puro, senza DOM: normalizzazione risposte, esercizi, selezione e punteggi.
-import { COUNTRIES } from "./data.js?v=1.1.0";
+import { COUNTRIES } from "./data.js?v=1.2.0";
 
 export const LEVELS = [
   { min: 0, title: "Curioso" },
@@ -56,6 +56,7 @@ export const EXERCISES = [
   {
     id: "paese_it_en",
     mode: "paesi",
+    kind: "country",
     minLevel: 1,
     label: "Paese: italiano → inglese",
     answerType: "Paese",
@@ -69,6 +70,7 @@ export const EXERCISES = [
   {
     id: "nazionalita_it_en",
     mode: "nazionalita",
+    kind: "country",
     minLevel: 1,
     label: "Nazionalità: italiano → inglese",
     answerType: "Nazionalità",
@@ -82,6 +84,7 @@ export const EXERCISES = [
   {
     id: "paese_en_nazionalita",
     mode: "nazionalita",
+    kind: "country",
     minLevel: 1,
     label: "Paese inglese → nazionalità",
     answerType: "Nazionalità",
@@ -95,6 +98,7 @@ export const EXERCISES = [
   {
     id: "nazionalita_en_it",
     mode: "nazionalita",
+    kind: "country",
     minLevel: 2,
     label: "Nazionalità: inglese → italiano",
     answerType: "Nazionalità",
@@ -106,8 +110,23 @@ export const EXERCISES = [
     answers: (c) => [c.natIt, ...(c.natItAlt ?? [])],
   },
   {
+    id: "oggetto_it_en",
+    mode: "oggetti",
+    kind: "word",
+    minLevel: 1,
+    label: "Parola: italiano → inglese",
+    answerType: "Parola",
+    answerLanguage: "inglese",
+    question: "Scrivi in inglese questa parola",
+    prompt: (w) => w.it,
+    promptLang: "it",
+    sub: () => "La parola italiana",
+    answers: (w) => [w.en, ...(w.enAlt ?? [])],
+  },
+  {
     id: "abitanti_en",
     mode: "misto",
+    kind: "country",
     minLevel: 3,
     label: "Gli abitanti in inglese",
     answerType: "Abitanti",
@@ -128,6 +147,8 @@ const MODE_EXERCISES = {
   nazionalita: ["nazionalita_it_en", "paese_en_nazionalita", "nazionalita_en_it"],
   personalizzato: ["paese_it_en", "nazionalita_it_en", "paese_en_nazionalita", "nazionalita_en_it"],
   "lista-verifica": ["paese_it_en", "nazionalita_it_en", "paese_en_nazionalita", "nazionalita_en_it"],
+  oggetti: ["oggetto_it_en"],
+  "misto-verifica": ["paese_it_en", "nazionalita_it_en", "paese_en_nazionalita", "nazionalita_en_it", "oggetto_it_en"],
   ripasso: ["paese_it_en", "nazionalita_it_en", "paese_en_nazionalita", "nazionalita_en_it", "abitanti_en"],
 };
 
@@ -193,9 +214,11 @@ function weightedPick(pool, weights, rng) {
   return pool.length - 1;
 }
 
-function chooseExercise(mode, level, previousId, rng) {
-  const allowed = exercisesFor(mode, level);
-  if (!allowed.length) return EXERCISES[0];
+function chooseExercise(mode, level, previousId, rng, item) {
+  // Le parole di scuola e i paesi hanno esercizi diversi: vale il tipo della voce.
+  const kind = item.natEn ? "country" : "word";
+  const allowed = exercisesFor(mode, level).filter((exercise) => exercise.kind === kind);
+  if (!allowed.length) return EXERCISES.find((exercise) => exercise.kind === kind) ?? EXERCISES[0];
   if (previousId && allowed.some((e) => e.id === previousId) && rng() < 0.4) {
     return allowed.find((e) => e.id === previousId);
   }
@@ -235,7 +258,7 @@ export function buildSession({
     }
     const country = candidates[index];
     used.add(country.id);
-    const exercise = chooseExercise(mode, level, mastery[country.id]?.lastExercise, rng);
+    const exercise = chooseExercise(mode, level, mastery[country.id]?.lastExercise, rng, country);
     questions.push(makeQuestion(country, exercise));
     weights[index] = 0;
   }
@@ -253,7 +276,7 @@ export function makeQuestion(country, exercise) {
     prompt: exercise.prompt(country),
     promptLang: exercise.promptLang,
     sub: exercise.sub(country),
-    flag: country.flag,
+    flag: country.flag ?? "",
     answers,
     hint: makeHint(answers[0]),
     tip: country.tip,

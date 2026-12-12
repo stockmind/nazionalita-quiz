@@ -1,5 +1,6 @@
 // Interfaccia e flusso del gioco. Tutto statico, progressi in localStorage.
-import { COUNTRIES, COUNTRY_BY_ID, CONTINENTS, STUDY_LIST_COUNTRIES } from "./data.js?v=1.1.0";
+import { COUNTRIES, COUNTRY_BY_ID, CONTINENTS, STUDY_LIST_COUNTRIES } from "./data.js?v=1.2.0";
+import { SCHOOL_WORDS, SCHOOL_BY_ID } from "./school.js?v=1.2.0";
 import {
   buildSession,
   checkQuestion,
@@ -7,8 +8,10 @@ import {
   xpForAnswer,
   MAX_HEARTS,
   LESSON_SIZE,
-} from "./engine.js?v=1.1.0";
-import { createStore, ACHIEVEMENTS, masteredCount } from "./store.js?v=1.1.0";
+} from "./engine.js?v=1.2.0";
+import { createStore, ACHIEVEMENTS, masteredCount } from "./store.js?v=1.2.0";
+
+const ITEM_BY_ID = { ...COUNTRY_BY_ID, ...SCHOOL_BY_ID };
 
 const APP_VERSION = new URL(import.meta.url).searchParams.get("v") ?? "dev";
 const store = createStore();
@@ -29,10 +32,34 @@ const MODES = {
   misto: { icon: "🎲", title: "Misto", desc: "Paesi e nazionalità insieme" },
   paesi: { icon: "🗺️", title: "Paesi", desc: "Il nome del paese in inglese" },
   nazionalita: { icon: "🧑‍🤝‍🧑", title: "Nazionalità", desc: "Il nome di chi viene dal paese" },
+  oggetti: { icon: "🎒", title: "Oggetti di scuola", desc: "Parole italiane da tradurre in inglese" },
+  "misto-verifica": { icon: "🧩", title: "Misto verifica", desc: "Paesi della scheda e oggetti insieme" },
   ripasso: { icon: "🔁", title: "Ripasso", desc: "Le cose che hai sbagliato" },
   personalizzato: { icon: "🎛️", title: "Su misura", desc: "Scegli aree, argomento e domande" },
   "lista-verifica": { icon: "📋", title: "Lista della verifica", desc: "Solo le parole della scheda" },
 };
+
+// Tasti 1-5 dalla home: i modi che partono con un click solo.
+const QUICK_MODES = ["misto", "paesi", "nazionalita", "oggetti", "ripasso"];
+
+/** Le parole di scuola usano lo stesso motore dei paesi: cambia solo il pool. */
+function isVocabMode(mode) {
+  return mode === "oggetti";
+}
+
+function poolFor(mode, poolIds) {
+  const items = poolIds?.length ? poolIds.map((id) => ITEM_BY_ID[id]).filter(Boolean) : [];
+  if (items.length) return items;
+  if (isVocabMode(mode)) return SCHOOL_WORDS;
+  if (mode === "misto-verifica") return [...STUDY_LIST_COUNTRIES, ...SCHOOL_WORDS];
+  return COUNTRIES;
+}
+
+/** Etichetta dell'unità della partita: paesi, parole o voci mescolate. */
+function poolUnit(mode) {
+  if (isVocabMode(mode)) return "parole";
+  return mode === "misto-verifica" ? "voci" : "paesi";
+}
 
 const PRAISE = ["Bravissimo!", "Perfetto!", "Colpo da maestro!", "Ci sei!", "Ottimo lavoro!", "Wow!"];
 
@@ -212,7 +239,8 @@ function renderHome() {
   const mastered = masteredCount(state);
   const total = COUNTRIES.length;
   const replayMode = MODES[replaySession.mode]?.title ?? "Misto";
-  const replayPoolSize = replaySession.poolIds?.length ?? COUNTRIES.length;
+  const replayPoolSize = poolFor(replaySession.mode, replaySession.poolIds).length;
+  const replayUnit = poolUnit(replaySession.mode);
   const accuracy = state.totals.answered
     ? Math.round((state.totals.correct / state.totals.answered) * 100)
     : 0;
@@ -233,7 +261,7 @@ function renderHome() {
         <button class="btn btn-primary btn-xl" type="button" data-action="replay-session">
           Nuova sfida <span aria-hidden="true">→</span>
         </button>
-        <p class="hero-replay-note">La prossima partita usa: ${escapeHtml(replayMode)} · ${replayPoolSize} paesi · ${replaySession.size} domande</p>
+        <p class="hero-replay-note">La prossima partita usa: ${escapeHtml(replayMode)} · ${replayPoolSize} ${replayUnit} · ${replaySession.size} domande</p>
         <button class="btn btn-ghost" type="button" data-start="misto">Sfida classica</button>
         <div class="hero-meta">
           <span>⏱️ 3 minuti</span>
@@ -321,6 +349,13 @@ function renderHome() {
       </form>
     </section>
 
+    <details class="card panel word-list" data-testid="word-list">
+      <summary>📋 Le ${SCHOOL_WORDS.length} parole della verifica</summary>
+      <ul class="word-grid">
+        ${SCHOOL_WORDS.map((word) => `<li>${escapeHtml(word.it)}</li>`).join("")}
+      </ul>
+    </details>
+
     <h2 class="section-title">I tuoi trofei <span style="font-size:13px;color:var(--muted);font-weight:800">${earned.length}/${ACHIEVEMENTS.length}</span></h2>
     <div class="badge-strip">
       ${ACHIEVEMENTS.map(
@@ -338,12 +373,10 @@ function renderHome() {
 function startSession(mode = "misto", poolIds = null, size = LESSON_SIZE) {
   const state = store.getState();
   const level = store.getLevel().level;
-  const pool = poolIds
-    ? poolIds.map((id) => COUNTRY_BY_ID[id]).filter(Boolean)
-    : COUNTRIES;
+  const pool = poolFor(mode, poolIds);
   const questions = buildSession({ mode, level, mastery: state.mastery, pool, size });
   if (!questions.length) {
-    toast("Nessun paese da allenare. Riprova più tardi!");
+    toast("Nessuna voce da allenare. Riprova più tardi!");
     return;
   }
   replaySession = { mode, poolIds: poolIds ? [...poolIds] : null, size };
@@ -398,7 +431,7 @@ function renderQuestion() {
     ? MODES["lista-verifica"].title
     : `${MODES[session.mode]?.title ?? "Misto"}${isStudyList ? " · Lista della verifica" : ""}`;
   const modeIcon = MODES[session.mode]?.icon ?? MODES.misto.icon;
-  const poolCountries = session.poolIds.map((id) => COUNTRY_BY_ID[id]).sort((a, b) => a.it.localeCompare(b.it, "it"));
+  const poolItems = session.poolIds.map((id) => ITEM_BY_ID[id]).filter(Boolean).sort((a, b) => a.it.localeCompare(b.it, "it"));
 
   screens.quiz.innerHTML = `
     <div class="quiz-wrap">
@@ -415,7 +448,7 @@ function renderQuestion() {
           <summary class="quiz-mode-badge" data-testid="quiz-mode"><span aria-hidden="true">${modeIcon}</span><span>Modalità: <strong>${escapeHtml(modeTitle)}</strong></span><span class="quiz-mode-chevron" aria-hidden="true"></span></summary>
           <div class="quiz-pool-panel" role="region" aria-label="Voci possibili in questa partita">
             <p>In questa partita possono uscire <b>${session.poolIds.length} voci</b>:</p>
-            <ul data-testid="quiz-pool-list">${poolCountries.map((country) => `<li data-pool-name="${escapeHtml(country.it)}">${escapeHtml(country.flag)} ${escapeHtml(country.it)}</li>`).join("")}</ul>
+            <ul data-testid="quiz-pool-list">${poolItems.map((item) => `<li data-pool-name="${escapeHtml(item.it)}">${escapeHtml(item.flag ?? "")} ${escapeHtml(item.it)}</li>`).join("")}</ul>
           </div>
         </details>
         <div class="question-instruction" data-testid="question-instruction">
@@ -436,7 +469,7 @@ function renderQuestion() {
         </div>
 
         <form id="answer-form" class="answer-form" autocomplete="off" novalidate>
-          <label class="sr-only" for="answer-input">Scrivi la risposta in inglese</label>
+          <label class="sr-only" for="answer-input">Scrivi la risposta in ${escapeHtml(q.answerLanguage)}</label>
           <input
             id="answer-input"
             data-testid="answer"
@@ -513,8 +546,12 @@ function renderFeedback(q, outcome, xp) {
   if (form) form.hidden = true;
   $(".hint-row")?.setAttribute("hidden", "");
   const country = COUNTRY_BY_ID[q.countryId];
+  const isVocab = q.exerciseId === "oggetto_it_en";
   const isPeople = q.exerciseId === "abitanti_en";
-  const explain = isPeople
+  const explain = isVocab
+    ? `<span><em>Italiano</em> <b>${escapeHtml(q.countryIt)}</b></span>
+       <span><em>Inglese</em> <b>${escapeHtml(q.countryEn)}</b> ${speakButton(q.countryEn)}</span>`
+    : isPeople
     ? `<span><em>Paese</em> <b>${escapeHtml(country.en)}</b> (${escapeHtml(country.it)}) ${speakButton(country.en)}</span>
        <span><em>Abitanti</em> <b>${escapeHtml(country.peopleEn)}</b> ${speakButton(country.peopleEn)}</span>`
     : `<span><em>Paese</em> <b>${escapeHtml(country.en)}</b> (${escapeHtml(country.it)}) ${speakButton(country.en)}</span>
@@ -538,15 +575,19 @@ function renderFeedback(q, outcome, xp) {
           : `La risposta giusta era <b>${escapeHtml(outcome.expected)}</b>${outcome.given ? ` · tu hai scritto “${escapeHtml(outcome.given)}”` : ""}`}
       </p>
       ${outcome.capitalizationError
-        ? '<p class="feedback-capitalization" data-testid="capitalization-tip">Attenzione alle maiuscole: in inglese i nomi dei paesi e le nazionalità si scrivono con la maiuscola.</p>'
+        ? `<p class="feedback-capitalization" data-testid="capitalization-tip">${isVocab
+            ? "Attenzione alle maiuscole: in inglese la parola inizia con la maiuscola."
+            : "Attenzione alle maiuscole: in inglese i nomi dei paesi e le nazionalità si scrivono con la maiuscola."}</p>`
         : ""}
       <div class="feedback-pair" data-testid="explain">${explain}</div>
       <p class="feedback-pair-note" data-testid="explain-note">${
-        isPeople
-          ? `«${escapeHtml(country.peopleEn)}» sono gli abitanti: le persone che vivono nel paese.`
-          : `«${escapeHtml(country.natEn)}» è la nazionalità: la parola per una persona che viene da lì.`
+        isVocab
+          ? `«${escapeHtml(q.countryEn)}» è la parola inglese per «${escapeHtml(q.countryIt)}».`
+          : isPeople
+            ? `«${escapeHtml(country.peopleEn)}» sono gli abitanti: le persone che vivono nel paese.`
+            : `«${escapeHtml(country.natEn)}» è la nazionalità: la parola per una persona che viene da lì.`
       }</p>
-      <p class="feedback-tip"><b>💡 Ricorda:</b> ${escapeHtml(q.tip)}</p>
+      ${q.tip ? `<p class="feedback-tip"><b>💡 Ricorda:</b> ${escapeHtml(q.tip)}</p>` : ""}
       <button class="btn ${outcome.ok ? "btn-primary" : "btn-blue"}" type="button" data-action="next" data-testid="next">
         ${session.hearts <= 0 || session.index + 1 >= session.questions.length ? "Vedi il risultato" : "Continua"}
       </button>
@@ -583,7 +624,7 @@ function finishSession() {
   for (const m of lastMistakes) {
     if (seen.has(m.countryId)) continue;
     seen.add(m.countryId);
-    const country = COUNTRY_BY_ID[m.countryId];
+    const country = ITEM_BY_ID[m.countryId];
     mistakes.push({ ...m, country });
   }
 
@@ -629,7 +670,7 @@ function renderResult(data) {
                ${data.mistakes
                  .map(
                    (m) => `<li>
-                    ${m.country.flag} <b>${escapeHtml(m.prompt)}</b> → <span class="right">${escapeHtml(m.expected)}</span>
+                    ${m.country?.flag ?? ""} <b>${escapeHtml(m.prompt)}</b> → <span class="right">${escapeHtml(m.expected)}</span>
                     ${m.given ? ` <span class="was">(tu: ${escapeHtml(m.given)})</span>` : ""}
                   </li>`,
                  )
@@ -773,6 +814,8 @@ document.addEventListener("click", (event) => {
   if (start) {
     if (start.dataset.start === "lista-verifica") {
       startSession("lista-verifica", STUDY_LIST_COUNTRIES.map((country) => country.id));
+    } else if (start.dataset.start === "misto-verifica") {
+      startSession("misto-verifica", [...STUDY_LIST_COUNTRIES, ...SCHOOL_WORDS].map((item) => item.id));
     } else startSession(start.dataset.start);
     return;
   }
@@ -817,7 +860,11 @@ document.addEventListener("click", (event) => {
 
   if (action === "retry-mistakes") {
     const ids = [...new Set(lastMistakes.map((m) => m.countryId))];
-    startSession("ripasso", ids);
+    const vocabCount = ids.filter((id) => SCHOOL_BY_ID[id]).length;
+    // Gli errori sulle parole si ripassano con gli esercizi delle parole; se sono
+    // mescolati ai paesi serve la modalità che gestisce entrambi.
+    const mode = vocabCount === 0 ? "ripasso" : vocabCount === ids.length ? "oggetti" : "misto-verifica";
+    startSession(mode, ids);
     return;
   }
 
@@ -872,10 +919,10 @@ document.addEventListener("change", (event) => {
   if (event.target.matches('[name="custom-continent"], [name="custom-source"]')) updateCustomSizeLimit();
 });
 
-// Numeri 1-4 per scegliere al volo il tipo di allenamento dalla home.
+// Numeri 1-5 per scegliere al volo il tipo di allenamento dalla home.
 document.addEventListener("keydown", (event) => {
-  if (!session && !screens.home.hidden && ["1", "2", "3", "4"].includes(event.key)) {
-    const mode = Object.keys(MODES)[Number(event.key) - 1];
+  if (!session && !screens.home.hidden && /^[1-5]$/.test(event.key)) {
+    const mode = QUICK_MODES[Number(event.key) - 1];
     if (mode) startSession(mode);
   }
 });

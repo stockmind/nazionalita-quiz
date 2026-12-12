@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { COUNTRIES, COUNTRY_BY_ID, STUDY_LIST_COUNTRIES } from "../../js/data.js";
+import { SCHOOL_WORDS, SCHOOL_BY_ID } from "../../js/school.js";
 import {
   normalizeAnswer,
   isCorrect,
@@ -70,11 +71,13 @@ test("ogni esercizio dichiara se il prompt è italiano o inglese", () => {
     paese_en_nazionalita: ["Nazionalità", "inglese"],
     nazionalita_en_it: ["Nazionalità", "italiano"],
     abitanti_en: ["Abitanti", "inglese"],
+    oggetto_it_en: ["Parola", "inglese"],
   };
   for (const exercise of EXERCISES) {
     assert.ok(["it", "en"].includes(exercise.promptLang), `${exercise.id}: promptLang mancante`);
     assert.deepEqual([exercise.answerType, exercise.answerLanguage], expectedAnswers[exercise.id], `${exercise.id}: dati risposta mancanti`);
-    const question = makeQuestion(COUNTRY_BY_ID.italia, exercise);
+    const sample = exercise.id === "oggetto_it_en" ? SCHOOL_BY_ID.penna : COUNTRY_BY_ID.italia;
+    const question = makeQuestion(sample, exercise);
     assert.equal(question.answerType, exercise.answerType);
     assert.equal(question.answerLanguage, exercise.answerLanguage);
   }
@@ -84,6 +87,7 @@ test("ogni esercizio dichiara se il prompt è italiano o inglese", () => {
   assert.equal(byId.paese_en_nazionalita, "en");
   assert.equal(byId.nazionalita_en_it, "en");
   assert.equal(byId.abitanti_en, "en");
+  assert.equal(byId.oggetto_it_en, "it");
 });
 
 test("costruisce 10 domande con paesi unici e campi completi", () => {
@@ -120,6 +124,38 @@ test("la modalità lista verifica resta nel pool della scheda e non chiede gli a
   assert.equal(questions.length, 10);
   assert.ok(questions.every((q) => STUDY_LIST_COUNTRIES.some((country) => country.id === q.countryId)));
   assert.ok(questions.every((q) => q.exerciseId !== "abitanti_en"));
+});
+
+test("la modalità oggetti chiede la parola inglese partendo da quella italiana", () => {
+  const questions = buildSession({ mode: "oggetti", size: 10, pool: SCHOOL_WORDS, rng: () => 0.3 });
+  assert.equal(questions.length, 10);
+  assert.equal(new Set(questions.map((q) => q.countryId)).size, 10);
+  assert.ok(questions.every((q) => q.exerciseId === "oggetto_it_en" && q.promptLang === "it"));
+
+  const [pen] = buildSession({ mode: "oggetti", size: 1, pool: [SCHOOL_BY_ID.penna], rng: () => 0 });
+  assert.equal(pen.prompt, "Penna");
+  assert.equal(pen.answers[0], "Pen");
+  assert.equal(pen.sub, "La parola italiana");
+  assert.equal(checkQuestion(pen, "Pen").ok, true);
+  assert.equal(checkQuestion(pen, "pen").capitalizationError, true);
+  assert.equal(checkQuestion(pen, "Pencil").ok, false);
+});
+
+test("la modalità mista verifica mescola paesi della scheda e oggetti con l'esercizio giusto", () => {
+  const pool = [...STUDY_LIST_COUNTRIES, ...SCHOOL_WORDS];
+  for (const roll of [0.05, 0.3, 0.62, 0.9]) {
+    const questions = buildSession({ mode: "misto-verifica", size: 20, pool, rng: () => roll });
+    assert.equal(questions.length, 20);
+    for (const question of questions) {
+      const isWord = Boolean(SCHOOL_BY_ID[question.countryId]);
+      assert.equal(question.exerciseId, isWord ? "oggetto_it_en" : question.exerciseId);
+      if (!isWord) {
+        assert.ok(["paese_it_en", "nazionalita_it_en", "paese_en_nazionalita", "nazionalita_en_it"].includes(question.exerciseId));
+      }
+      assert.ok(question.prompt);
+      assert.ok(question.answers.every(Boolean), `${question.countryId}: risposta mancante`);
+    }
+  }
 });
 
 test("chi ha sbagliato ha priorità su chi ha già padroneggiato", () => {

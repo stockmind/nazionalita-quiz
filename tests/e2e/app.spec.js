@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { COUNTRIES, COUNTRY_BY_ID, STUDY_LIST_COUNTRIES } from "../../js/data.js";
+import { SCHOOL_WORDS, SCHOOL_BY_ID } from "../../js/school.js";
 import { EXERCISE_BY_ID } from "../../js/engine.js";
 
 async function openApp(page) {
@@ -12,7 +13,7 @@ async function readQuestion(page) {
   await expect(card).toBeVisible();
   const countryId = await card.getAttribute("data-country");
   const exerciseId = await card.getAttribute("data-exercise");
-  const country = COUNTRY_BY_ID[countryId];
+  const country = COUNTRY_BY_ID[countryId] ?? SCHOOL_BY_ID[countryId];
   const exercise = EXERCISE_BY_ID[exerciseId];
   return {
     countryId,
@@ -40,9 +41,9 @@ async function answerWith(page, value) {
 test("home, suggerimento e risposta corretta", async ({ page }) => {
   await openApp(page);
   await expect(page.locator("h1")).toContainText("nazionalità");
-  await expect(page.locator("#app-version")).toHaveText("v1.1.0");
-  await expect(page.locator('link[href^="css/styles.css"]')).toHaveAttribute("href", /\?v=1\.1\.0$/);
-  await expect(page.locator('script[type="module"]')).toHaveAttribute("src", /\?v=1\.1\.0$/);
+  await expect(page.locator("#app-version")).toHaveText("v1.2.0");
+  await expect(page.locator('link[href^="css/styles.css"]')).toHaveAttribute("href", /\?v=1\.2\.0$/);
+  await expect(page.locator('script[type="module"]')).toHaveAttribute("src", /\?v=1\.2\.0$/);
 
   await page.getByRole("button", { name: /Nuova sfida/i }).click();
   await expect(page.getByTestId("quiz-mode")).toContainText("Misto");
@@ -280,6 +281,71 @@ test("Nuova sfida ripete la modalità Lista della verifica dopo una sconfitta", 
   expect(STUDY_LIST_COUNTRIES.some((country) => country.id === question.countryId)).toBe(true);
   expect(["paese_it_en", "nazionalita_it_en", "paese_en_nazionalita", "nazionalita_en_it"]).toContain(question.exerciseId);
   await expect(page.locator(".question-step")).toHaveText("1/10");
+});
+
+test("la modalità oggetti chiede in inglese le parole della scheda", async ({ page }) => {
+  await openApp(page);
+  const list = page.getByTestId("word-list");
+  await expect(list).toContainText(`${SCHOOL_WORDS.length} parole della verifica`);
+  await expect(list.locator("li")).toHaveCount(SCHOOL_WORDS.length);
+  await expect(list.locator("li").first()).toHaveText("Cartellone");
+  await expect(list).not.toContainText("Poster");
+
+  await page.locator('[data-start="oggetti"]').click();
+  await expect(page.getByTestId("quiz-mode")).toContainText("Oggetti di scuola");
+  await page.getByTestId("quiz-mode").click();
+  await expect(page.getByTestId("quiz-pool-list").locator("li")).toHaveCount(SCHOOL_WORDS.length);
+  await expect(page.getByTestId("quiz-pool-list")).toContainText("Cartellone");
+  await page.getByTestId("quiz-mode").click();
+
+  const question = await readQuestion(page);
+  expect(question.exerciseId).toBe("oggetto_it_en");
+  const word = SCHOOL_BY_ID[question.countryId];
+  expect(word).toBeTruthy();
+  expect(question.prompt).toBe(word.it);
+  await expect(page.getByTestId("question-language")).toHaveText("Risposta in inglese");
+  await expect(page.getByTestId("prompt-card")).toHaveAttribute("data-prompt-lang", "it");
+  await expect(page.getByTestId("prompt-card").locator(".speak-btn")).toHaveCount(0);
+
+  await answerWith(page, word.en);
+  await expect(page.getByTestId("feedback")).toContainText("Risposta giusta");
+  await expect(page.getByTestId("explain")).toContainText(word.en);
+  await expect(page.getByTestId("explain-note")).toContainText(`«${word.en}» è la parola inglese per «${word.it}».`);
+
+  await page.getByTestId("next").click();
+  const answer = await readQuestion(page);
+  await answerWith(page, SCHOOL_BY_ID[answer.countryId].en.toLowerCase());
+  await expect(page.getByTestId("capitalization-tip")).toContainText("la parola inizia con la maiuscola");
+  await expect(page.getByTestId("hearts")).toHaveAttribute("aria-label", "2 vite su 3");
+});
+
+test("la modalità misto verifica unisce paesi della scheda e oggetti", async ({ page }) => {
+  await openApp(page);
+  await page.locator('[data-start="misto-verifica"]').click();
+  await expect(page.getByTestId("quiz-mode")).toContainText("Misto verifica");
+  await page.getByTestId("quiz-mode").click();
+  await expect(page.getByTestId("quiz-pool-list").locator("li")).toHaveCount(STUDY_LIST_COUNTRIES.length + SCHOOL_WORDS.length);
+  await expect(page.getByTestId("quiz-pool-list")).toContainText("Cartellone");
+  await expect(page.getByTestId("quiz-pool-list")).toContainText("Gran Bretagna");
+  await page.getByTestId("quiz-mode").click();
+
+  for (let i = 0; i < 10; i += 1) {
+    const question = await readQuestion(page);
+    const isWord = Boolean(SCHOOL_BY_ID[question.countryId]);
+    if (isWord) {
+      expect(SCHOOL_WORDS.some((word) => word.id === question.countryId)).toBe(true);
+      expect(question.exerciseId).toBe("oggetto_it_en");
+    } else {
+      expect(STUDY_LIST_COUNTRIES.some((country) => country.id === question.countryId)).toBe(true);
+      expect(["paese_it_en", "nazionalita_it_en", "paese_en_nazionalita", "nazionalita_en_it"]).toContain(question.exerciseId);
+    }
+    await answerWith(page, question.answers[0]);
+    await page.getByTestId("next").click();
+  }
+
+  await expect(page.getByTestId("score")).toContainText("10 su 10");
+  await page.getByRole("button", { name: "🏠 Torna alla home", exact: true }).click();
+  await expect(page.locator(".hero-replay-note")).toContainText("Misto verifica · 131 voci · 10 domande");
 });
 
 test("la home ripropone dopo il reload l'ultima modalità usata", async ({ page }) => {
