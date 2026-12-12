@@ -1,0 +1,80 @@
+// Browser contract for the Japanese trainer: a full session, the writing pad
+// and the home screen. Runs on desktop and Pixel 5.
+import { test, expect } from "@playwright/test";
+import { KANA } from "../../nihongo/js/kana.js";
+import { VOCAB } from "../../nihongo/js/vocab.js";
+
+const ITEMS = new Map([...KANA, ...VOCAB].map((item) => [item.id, item]));
+
+function expectedAnswer(exerciseId, item) {
+  if (exerciseId === "kana_romaji") return item.romaji;
+  if (exerciseId === "kana_listen") return item.glyph;
+  if (exerciseId === "romaji_kana") return item.glyph;
+  if (exerciseId === "vocab_meaning") return item.en;
+  if (exerciseId === "vocab_reading" || exerciseId === "vocab_recall") return item.kana;
+  throw new Error(`unknown exercise ${exerciseId}`);
+}
+
+test("home lists kana and everyday decks", async ({ page }) => {
+  await page.goto("/nihongo/");
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Read kana");
+  await expect(page.locator('.mode[data-start="hiragana"]')).toBeVisible();
+  await expect(page.locator('.mode[data-start="katakana"]')).toBeVisible();
+  await expect(page.locator('.mode[data-start="shopping"]')).toBeVisible();
+  await expect(page.locator('.mode[data-start="numbers"]')).toBeVisible();
+});
+
+test("a full numbers session ends with a result and saved progress", async ({ page }) => {
+  await page.goto("/nihongo/");
+  await page.locator('[data-start="numbers"]').click();
+
+  for (let i = 0; i < 10; i += 1) {
+    const card = page.getByTestId("prompt-card");
+    await expect(card).toBeVisible();
+    const item = ITEMS.get(await card.getAttribute("data-item"));
+    const exercise = await card.getAttribute("data-exercise");
+    const answer = expectedAnswer(exercise, item);
+
+    if (exercise === "vocab_meaning" || exercise === "kana_listen") {
+      await page.locator(`[data-choice="${answer}"]`).click();
+    } else {
+      await page.getByTestId("answer").fill(answer);
+      await page.getByTestId("check").click();
+    }
+
+    await expect(page.getByTestId("feedback")).toBeVisible();
+    await expect(page.getByTestId("feedback")).toContainText("Right answer");
+    await page.getByTestId("next").click();
+  }
+
+  await expect(page.getByTestId("score")).toContainText("10 of 10");
+  await expect(page.getByTestId("xp-gained")).toContainText("XP");
+
+  await page.reload();
+  await expect(page.locator("#stat-xp")).not.toHaveText("0");
+});
+
+test("writing pad accepts a traced glyph", async ({ page }) => {
+  await page.goto("/nihongo/");
+  await page.getByRole("button", { name: /Open the writing pad/ }).click();
+  await expect(page.getByTestId("trace-glyph")).toBeVisible();
+
+  const canvas = page.locator("#trace-canvas");
+  const box = await canvas.boundingBox();
+  // Vertical + horizontal sweep: enough ink to score, not a real glyph.
+  for (const [x1, y1, x2, y2] of [
+    [0.3, 0.2, 0.7, 0.8],
+    [0.3, 0.5, 0.7, 0.5],
+  ]) {
+    await page.mouse.move(box.x + box.width * x1, box.y + box.height * y1);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width * x2, box.y + box.height * y2, { steps: 8 });
+    await page.mouse.up();
+  }
+
+  await page.getByRole("button", { name: "Check" }).click();
+  await expect(page.locator("#trace-result")).not.toBeEmpty();
+
+  await page.getByRole("button", { name: "Next →" }).click();
+  await expect(page.getByTestId("trace-glyph")).not.toHaveText("あ");
+});
