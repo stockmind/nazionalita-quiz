@@ -118,3 +118,80 @@
   .choice { font-size: 15px; padding: 12px 8px; }
   .trace-target { font-size: 34px; }
 }
+
+/* Kana input: romaji auto-convert toggle + on-screen pad */
+.input-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+.kana-auto[aria-pressed="true"] {
+  color: var(--ink);
+  border-color: #cfe8ff;
+  background: var(--blue-soft);
+}
+.kana-pad {
+  margin-top: 8px;
+  padding: 10px;
+  background: #fff;
+  border: 2px solid var(--line);
+  border-radius: 16px;
+}
+.kana-pad-rows {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 4px 0;
+}
+.kana-pad-rows + .kana-pad-rows { border-top: 1px dashed var(--line); }
+.kana-key {
+  flex: 1 1 auto;
+  min-width: 40px;
+  height: 42px;
+  font: inherit;
+  font-size: 19px;
+  font-weight: 600;
+  color: var(--ink);
+  background: var(--bg);
+  border: 2px solid var(--line);
+  border-radius: 10px;
+  cursor: pointer;
+}
+.kana-key:hover { border-color: var(--blue); }
+.kana-key:active { transform: translateY(1px); }
+.kana-key:focus-visible { outline: 3px solid var(--blue); outline-offset: 1px; }
+
+/* Sentence builder */
+.review-card { margin-top: 22px; }
+.build { margin-top: 14px; display: grid; gap: 12px; }
+.slots {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-height: 54px;
+  padding: 10px;
+  background: var(--bg);
+  border: 2px dashed var(--line);
+  border-radius: 14px;
+}
+.slots-empty { font-size: 13px; font-weight: 700; color: var(--muted); align-self: center; }
+.chunk-grid { display: flex; flex-wrap: wrap; gap: 8px; }
+.chunk {
+  padding: 10px 14px;
+  font: inherit;
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--ink);
+  background: var(--card);
+  border: 2px solid var(--line);
+  border-bottom-width: 4px;
+  border-radius: 12px;
+  cursor: pointer;
+}
+.chunk:hover:not(:disabled) { border-color: #cfe8ff; }
+.chunk:active:not(:disabled) { transform: translateY(2px); }
+.chunk:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+.chunk.is-used { opacity: 0.35; cursor: default; }
+.chunk-used { background: var(--blue-soft); border-color: #bfe6ff; }
+.build .btn { justify-self: start; }

@@ -1,10 +1,14 @@
 // Game flow and DOM for the Japanese trainer. Static, no build, no server.
 import { HIRAGANA, KATAKANA } from "./kana.js";
 import { VOCAB, DOMAINS } from "./vocab.js";
+import { PHRASES } from "./phrases.js";
 import {
   buildSession,
   checkQuestion,
+  convertLiveRomaji,
   deckItems,
+  dueItems,
+  finalizeKana,
   levelInfo,
   LESSON_SIZE,
   MAX_HEARTS,
@@ -12,7 +16,7 @@ import {
 } from "./engine.js";
 import { createStore, ACHIEVEMENTS, masteredIds } from "./store.js";
 
-const APP_VERSION = "0.1.0";
+const APP_VERSION = "0.2.0";
 const store = createStore();
 let soundOn = store.getState().settings.sound;
 let session = null;
@@ -50,8 +54,13 @@ const DECKS = [
     title: domain.label,
     desc: DOMAIN_DESC[domain.id],
   })),
+  { id: "phrases", icon: "💬", title: "Sentences", desc: "Put the chunks in order" },
   { id: "vocab", icon: "📚", title: "All words", desc: "Every word in the deck" },
 ];
+
+const KANA_DECKS = DECKS.slice(0, 3);
+const WORD_DECKS = DECKS.slice(3, 3 + DOMAINS.length);
+const EXTRA_DECKS = DECKS.slice(3 + DOMAINS.length);
 
 
 const PRAISE = ["Nice!", "Exactly!", "Sugoi!", "You got it!", "Well done!"];
@@ -200,6 +209,7 @@ function renderHome() {
   const kana = deckProgress(kanaItems);
   const words = deckProgress(VOCAB);
   const lastDeck = DECKS.find((d) => d.id === state.settings.lastDeck) ?? DECKS[0];
+  const due = dueItems(deckItems("all"), state.mastery, Date.now());
   const accuracy = state.totals.answered
     ? Math.round((state.totals.correct / state.totals.answered) * 100)
     : 0;
@@ -255,14 +265,25 @@ function renderHome() {
       </aside>
     </div>
 
+    ${due.length ? `<section class="card panel review-card">
+      <div class="panel-head"><h2>Due for review</h2><span>${due.length} item${due.length === 1 ? "" : "s"}</span></div>
+      <p class="lead">Spaced repetition says these are ready to come back: kana, words and sentences mixed.</p>
+      <button class="btn btn-primary" type="button" data-start="review">🔁 Review ${Math.min(due.length, LESSON_SIZE)} now</button>
+    </section>` : ""}
+
     <h2 class="section-title">Kana</h2>
     <div class="mode-grid">
-      ${DECKS.slice(0, 3).map((deck) => deckCard(deck, deckProgress(deckItems(deck.id)))).join("")}
+      ${KANA_DECKS.map((deck) => deckCard(deck, deckProgress(deckItems(deck.id)))).join("")}
     </div>
 
     <h2 class="section-title">Everyday words</h2>
     <div class="mode-grid">
-      ${DECKS.slice(3).map((deck) => deckCard(deck, deckProgress(deckItems(deck.id)))).join("")}
+      ${WORD_DECKS.map((deck) => deckCard(deck, deckProgress(deckItems(deck.id)))).join("")}
+    </div>
+
+    <h2 class="section-title">Sentences</h2>
+    <div class="mode-grid">
+      ${EXTRA_DECKS.map((deck) => deckCard(deck, deckProgress(deckItems(deck.id)))).join("")}
     </div>
 
     <section class="card panel writing-cta">
@@ -295,9 +316,11 @@ function deckCard(deck, progress) {
 
 // ------------------------------------------------------------------- quiz
 function startSession(deck) {
-  const items = deckItems(deck);
+  const items = deck === "review"
+    ? dueItems(deckItems("all"), store.getState().mastery, Date.now())
+    : deckItems(deck);
   if (!items.length) {
-    toast("Nothing to practise here yet.");
+    toast(deck === "review" ? "Nothing is due yet. Try a deck and come back tomorrow." : "Nothing to practise here yet.");
     return;
   }
   const questions = buildSession({
@@ -319,6 +342,38 @@ function startSession(deck) {
   renderQuestion();
 }
 
+// Romaji auto-conversion plus an on-screen pad: no Japanese IME needed.
+function kanaToolsMarkup() {
+  const auto = store.getState().settings.kanaInput;
+  return `<div class="input-tools">
+    <button class="btn btn-ghost btn-sm" type="button" data-action="toggle-kana-pad" aria-expanded="false" aria-controls="kana-pad">⌨️ Kana pad</button>
+    <button class="btn btn-ghost btn-sm kana-auto" type="button" data-action="toggle-kana-input" aria-pressed="${auto}">A→あ ${auto ? "on" : "off"}</button>
+  </div>
+  <div id="kana-pad" class="kana-pad" hidden>${kanaPadMarkup()}</div>`;
+}
+
+function kanaPadMarkup() {
+  const row = (group) => HIRAGANA
+    .filter((k) => k.group === group)
+    .map((k) => `<button type="button" class="kana-key jp" data-insert="${k.glyph}">${k.glyph}</button>`)
+    .join("");
+  return `<div class="kana-pad-rows">${row("base")}</div>
+    <div class="kana-pad-rows">${row("voiced")}</div>
+    <div class="kana-pad-rows">
+      ${["っ", "ゃ", "ゅ", "ょ", "ー"].map((g) => `<button type="button" class="kana-key jp" data-insert="${g}">${g}</button>`).join("")}
+      <button type="button" class="kana-key" data-action="kana-backspace" aria-label="Delete last character">⌫</button>
+    </div>`;
+}
+
+function insertAtCursor(input, text) {
+  const start = input.selectionStart ?? input.value.length;
+  const end = input.selectionEnd ?? start;
+  input.value = input.value.slice(0, start) + text + input.value.slice(end);
+  const caret = start + text.length;
+  input.focus();
+  input.setSelectionRange(caret, caret);
+}
+
 function heartsMarkup(hearts) {
   return Array.from({ length: MAX_HEARTS }, (_, i) =>
     i < hearts ? "<span>❤️</span>" : '<span class="lost">❤️</span>',
@@ -327,11 +382,14 @@ function heartsMarkup(hearts) {
 
 function renderQuestion() {
   const q = session.questions[session.index];
+  session.chosen = [];
   const number = session.index + 1;
   const total = session.questions.length;
   const progress = Math.round((session.index / total) * 100);
   const isKana = q.itemKind === "kana";
-  const answerHint = q.answerType === "kana" ? "Type kana" : q.answerKind === "choice" ? "Pick one" : "Type romaji";
+  const answerHint = q.answerKind === "order"
+    ? "Tap the chunks"
+    : q.answerType === "kana" ? "Type kana" : q.answerKind === "choice" ? "Pick one" : "Type romaji";
 
   screens.quiz.innerHTML = `
     <div class="quiz-wrap">
@@ -359,12 +417,12 @@ function renderQuestion() {
           ${q.answerKind === "choice" && q.exerciseId === "kana_listen"
             ? `<button class="btn btn-blue listen-btn" type="button" data-action="listen">🔊 Play the sound</button>`
             : ""}
-          ${q.exerciseId !== "kana_listen" ? speakButton(q.speak, "Listen") : ""}
+          ${q.exerciseId !== "kana_listen" && q.answerKind !== "order" ? speakButton(q.speak, "Listen") : ""}
           <span class="prompt jp ${q.itemKind === "kana" ? "big-glyph" : ""}" data-testid="prompt">${escapeHtml(q.prompt)}</span>
           <span class="prompt-sub">${escapeHtml(q.promptLabel ?? "")}${q.sub ? ` · ${escapeHtml(q.sub)}` : ""}</span>
         </div>
 
-        ${q.answerKind === "choice" ? choicesMarkup(q) : `
+        ${q.answerKind === "order" ? orderMarkup(q) : q.answerKind === "choice" ? choicesMarkup(q) : `
         <form id="answer-form" class="answer-form" autocomplete="off" novalidate>
           <label class="sr-only" for="answer-input">Your answer</label>
           <input
@@ -374,7 +432,7 @@ function renderQuestion() {
             type="text"
             name="answer"
             lang="${q.answerType === "kana" ? "ja" : "en"}"
-            placeholder="${q.answerType === "kana" ? "かな / カナ" : "romaji…"}"
+            placeholder="${q.answerType === "kana" ? "romaji → kana, or tap the pad" : "romaji…"}"
             autocomplete="off"
             autocapitalize="off"
             autocorrect="off"
@@ -382,7 +440,8 @@ function renderQuestion() {
             enterkeyhint="done"
           />
           <button class="btn btn-primary" type="submit" data-testid="check">Check</button>
-        </form>`}
+        </form>
+        ${q.answerType === "kana" ? kanaToolsMarkup() : ""}`}
 
         <div class="hint-row">
           <button class="btn btn-ghost btn-sm" type="button" data-action="hint">💡 Hint</button>
@@ -405,9 +464,36 @@ function choicesMarkup(q) {
   </div>`;
 }
 
+function orderMarkup(q) {
+  return `<div class="build" id="phrase-build">
+    <div class="slots" id="slots" aria-live="polite" aria-label="Your sentence"><span class="slots-empty">Tap the chunks below…</span></div>
+    <div class="chunk-grid" id="chunks">
+      ${q.options.map((token, index) => `<button class="chunk jp" type="button" data-chunk="${index}">${escapeHtml(token)}</button>`).join("")}
+    </div>
+    <button class="btn btn-primary" type="button" data-action="check-order" disabled>Check</button>
+  </div>`;
+}
+
+function renderSlots() {
+  const q = session.questions[session.index];
+  const slots = $("#slots");
+  if (!slots) return;
+  slots.innerHTML = session.chosen.length
+    ? session.chosen.map((index, position) => `<button class="chunk chunk-used jp" type="button" data-slot="${position}" aria-label="Remove ${escapeHtml(q.options[index])}">${escapeHtml(q.options[index])}</button>`).join("")
+    : '<span class="slots-empty">Tap the chunks below…</span>';
+  $("#chunks")?.querySelectorAll("[data-chunk]").forEach((button) => {
+    const used = session.chosen.includes(Number(button.dataset.chunk));
+    button.disabled = used;
+    button.classList.toggle("is-used", used);
+  });
+  const check = $('[data-action="check-order"]');
+  if (check) check.disabled = session.chosen.length !== q.options.length;
+}
+
 function checkCurrentAnswer(rawValue) {
   const q = session.questions[session.index];
-  const value = String(rawValue ?? "").trim();
+  const raw = String(rawValue ?? "").trim();
+  const value = q.answerType === "kana" ? finalizeKana(raw) : raw;
   if (!value) {
     toast("Write something first 🙂");
     return;
@@ -439,16 +525,23 @@ function checkCurrentAnswer(rawValue) {
 function renderFeedback(q, outcome, xp) {
   $("#answer-form")?.setAttribute("hidden", "");
   $(".hint-row")?.setAttribute("hidden", "");
+  $(".input-tools")?.setAttribute("hidden", "");
+  $("#kana-pad")?.setAttribute("hidden", "");
   $(".choice-grid")?.setAttribute("hidden", "");
+  $("#phrase-build")?.setAttribute("hidden", "");
   const item = q.item;
   const isKana = q.itemKind === "kana";
   const pair = isKana
     ? `<span><em>${escapeHtml(item.script)}</em> <b class="jp">${escapeHtml(item.glyph)}</b> ${speakButton(item.glyph)}</span>
        <span><em>Sound</em> <b>${escapeHtml(item.romaji)}</b></span>
        <span><em>Row</em> <b class="jp">${escapeHtml(item.row)}</b></span>`
-    : `<span><em>Written</em> <b class="jp">${escapeHtml(item.written)}</b> ${speakButton(item.kana)}</span>
-       <span><em>Reading</em> <b class="jp">${escapeHtml(item.kana)}</b> <b>${escapeHtml(item.romaji)}</b></span>
-       <span><em>Meaning</em> <b>${escapeHtml(item.en)}</b></span>`;
+    : q.itemKind === "phrase"
+      ? `<span><em>Sentence</em> <b class="jp">${escapeHtml(item.kana)}</b> ${speakButton(item.kana)}</span>
+         <span><em>Romaji</em> <b>${escapeHtml(item.romaji)}</b></span>
+         <span><em>Meaning</em> <b>${escapeHtml(item.en)}</b></span>`
+      : `<span><em>Written</em> <b class="jp">${escapeHtml(item.written)}</b> ${speakButton(item.kana)}</span>
+         <span><em>Reading</em> <b class="jp">${escapeHtml(item.kana)}</b> <b>${escapeHtml(item.romaji)}</b></span>
+         <span><em>Meaning</em> <b>${escapeHtml(item.en)}</b></span>`;
 
   $("#feedback-slot").innerHTML = `
     <div class="feedback ${outcome.ok ? "ok" : "ko"}" data-testid="feedback" role="status">
@@ -575,32 +668,86 @@ function renderResult(data) {
 }
 
 // ---------------------------------------------------------------- writing
-function renderWriting() {
+// Stroke paths come from KanjiVG (CC BY-SA 3.0, data/kanji-strokes.json), so
+// order is real, not a guess. Font guide is only a fallback.
+let strokeData = null;
+const KANJI_CHARS = [...new Set(VOCAB.flatMap((item) => [...(item.kanji ?? "")]))]
+  .filter((char) => /[\u4e00-\u9fff]/.test(char));
+
+async function loadStrokeData() {
+  if (strokeData) return strokeData;
+  try {
+    strokeData = await (await fetch("data/kanji-strokes.json")).json();
+  } catch {
+    strokeData = {};
+  }
+  return strokeData;
+}
+
+function traceList() {
+  if (trace.script === "kanji") {
+    return KANJI_CHARS.map((char) => {
+      const word = VOCAB.find((item) => item.kanji?.includes(char));
+      return {
+        glyph: char,
+        script: "kanji",
+        romaji: word?.romaji ?? "",
+        kana: word?.kana ?? "",
+        en: word?.en ?? "",
+      };
+    });
+  }
   const list = trace.script === "katakana" ? KATAKANA : HIRAGANA;
-  const item = list[trace.index] ?? list[0];
+  return list;
+}
+
+function scaleStrokes(ctx, paths, size, color, lineWidth) {
+  ctx.save();
+  ctx.scale(size / 109, size / 109);
+  ctx.strokeStyle = color;
+  ctx.lineWidth = lineWidth;
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+  for (const d of paths) ctx.stroke(new Path2D(d));
+  ctx.restore();
+}
+
+async function renderWriting() {
+  const list = traceList();
+  trace.index = Math.min(Math.max(0, trace.index), list.length - 1);
+  const item = list[trace.index];
+  const strokes = (await loadStrokeData())[item.glyph];
+  const label = item.script === "kanji" ? "Kanji" : item.script === "katakana" ? "Katakana" : "Hiragana";
+
   screens.writing.innerHTML = `
     <div class="writing-wrap">
       <section class="card panel">
         <div class="panel-head">
           <h2>Writing pad</h2>
-          <span>${trace.script === "katakana" ? "Katakana" : "Hiragana"} · ${trace.index + 1}/${list.length}</span>
+          <span>${label} · ${trace.index + 1}/${list.length}</span>
         </div>
         <div class="segmented" role="group" aria-label="Script">
           <button type="button" class="${trace.script === "hiragana" ? "is-on" : ""}" data-trace-script="hiragana">あ Hiragana</button>
           <button type="button" class="${trace.script === "katakana" ? "is-on" : ""}" data-trace-script="katakana">ア Katakana</button>
+          <button type="button" class="${trace.script === "kanji" ? "is-on" : ""}" data-trace-script="kanji">漢 Kanji</button>
         </div>
 
         <div class="trace-main">
           <div class="trace-stage">
-            <canvas id="trace-canvas" width="320" height="320" aria-label="Draw the kana ${escapeHtml(item.glyph)}"></canvas>
+            <canvas id="trace-canvas" width="320" height="320" aria-label="Draw ${escapeHtml(item.glyph)}"></canvas>
           </div>
           <div class="trace-side">
             <p class="trace-target jp" data-testid="trace-glyph">${escapeHtml(item.glyph)}</p>
-            <p class="trace-romaji">${escapeHtml(item.romaji)} · row ${escapeHtml(item.row)}</p>
-            <p class="trace-hint">Draw it with one finger, then check. Big strokes, don't trace inside the outline.</p>
+            <p class="trace-romaji">${item.script === "kanji"
+              ? `${escapeHtml(item.kana)} · ${escapeHtml(item.romaji)} · ${escapeHtml(item.en)}`
+              : `${escapeHtml(item.romaji)} · row ${escapeHtml(item.row)}`}</p>
+            <p class="trace-hint">${strokes
+              ? `${strokes.paths.length} stroke${strokes.paths.length === 1 ? "" : "s"}. Trace the shape, then check; “Show order” replays it one stroke at a time.`
+              : "Draw it with one finger, then check. Big strokes, don't trace inside the outline."}</p>
             <div class="trace-actions">
               <button class="btn btn-ghost btn-sm" type="button" data-action="trace-clear">Clear</button>
               <button class="btn btn-primary btn-sm" type="button" data-action="trace-check">Check</button>
+              ${strokes ? '<button class="btn btn-blue btn-sm" type="button" data-action="trace-animate">✍️ Show order</button>' : ""}
             </div>
             <p id="trace-result" class="trace-result" role="status"></p>
             <div class="trace-nav">
@@ -614,25 +761,30 @@ function renderWriting() {
     </div>
   `;
   showScreen("writing");
-  setupTraceCanvas(item);
+  setupTraceCanvas(item, strokes);
 }
 
-// ponytail: coverage heuristic, no stroke order. Correct path needs KanjiVG
-// outlines; this catches shape, not direction. Upgrade when order matters.
-function setupTraceCanvas(item) {
+// ponytail: coverage scoring, not stroke-by-stroke grading. Shape and position
+// are checked; order is shown, not enforced. Strict per-stroke grading needs
+// per-stroke matching (and would punish a normal handwriting tremor).
+function setupTraceCanvas(item, strokes) {
   const canvas = $("#trace-canvas");
   const ctx = canvas.getContext("2d");
   let drawing = false;
 
   const paintGuide = () => {
     ctx.clearRect(0, 0, canvas.width, canvas.height);
-    ctx.save();
-    ctx.fillStyle = "rgba(44, 44, 60, 0.13)";
-    ctx.font = '230px "Noto Sans JP", "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif';
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.fillText(item.glyph, canvas.width / 2, canvas.height / 2 + 6);
-    ctx.restore();
+    if (strokes) {
+      scaleStrokes(ctx, strokes.paths, canvas.width, "rgba(44, 44, 60, 0.14)", 3.4);
+    } else {
+      ctx.save();
+      ctx.fillStyle = "rgba(44, 44, 60, 0.13)";
+      ctx.font = '230px "Noto Sans JP", "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif';
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(item.glyph, canvas.width / 2, canvas.height / 2 + 6);
+      ctx.restore();
+    }
     ctx.lineWidth = 16;
     ctx.lineCap = "round";
     ctx.lineJoin = "round";
@@ -667,9 +819,20 @@ function setupTraceCanvas(item) {
   canvas.onpointercancel = () => { drawing = false; };
 
   canvas.dataset.glyph = item.glyph;
-  canvas.resetGuide = paintGuide;
-  canvas.checkInk = () => scoreTrace(canvas, item.glyph);
+  canvas.dataset.itemId = item.id ?? "";
+  canvas.checkInk = () => scoreTrace(canvas, item.glyph, strokes);
   canvas.clearInk = paintGuide;
+  canvas.animateOrder = async () => {
+    if (!strokes) return false;
+    drawing = false;
+    paintGuide();
+    for (const d of strokes.paths) {
+      scaleStrokes(ctx, [d], canvas.width, "#1cb0f6", 3.8);
+      await new Promise((resolve) => setTimeout(resolve, 260));
+    }
+    ctx.strokeStyle = "#2c2c3c";
+    return true;
+  };
 }
 
 function glyphMask(glyph, width, height, alphaThreshold) {
@@ -685,6 +848,18 @@ function glyphMask(glyph, width, height, alphaThreshold) {
   const data = ctx.getImageData(0, 0, width, height).data;
   const grid = new Uint8Array(width * height);
   for (let i = 0; i < grid.length; i += 1) grid[i] = data[i * 4 + 3] > alphaThreshold ? 1 : 0;
+  return grid;
+}
+
+function strokeMask(paths, width, height) {
+  const off = document.createElement("canvas");
+  off.width = width;
+  off.height = height;
+  const ctx = off.getContext("2d");
+  scaleStrokes(ctx, paths, width, "#000", 9);
+  const data = ctx.getImageData(0, 0, width, height).data;
+  const grid = new Uint8Array(width * height);
+  for (let i = 0; i < grid.length; i += 1) grid[i] = data[i * 4 + 3] > 40 ? 1 : 0;
   return grid;
 }
 
@@ -707,10 +882,11 @@ function cellGrid(mask, width, height, cells) {
   return out;
 }
 
-function scoreTrace(canvas, glyph) {
+function scoreTrace(canvas, glyph, strokes) {
   const { width, height } = canvas;
   const cells = 32;
-  const glyphGrid = cellGrid(glyphMask(glyph, width, height, 40), width, height, cells);
+  const guideMask = strokes ? strokeMask(strokes.paths, width, height) : glyphMask(glyph, width, height, 40);
+  const glyphGrid = cellGrid(guideMask, width, height, cells);
   const inkData = canvas.getContext("2d").getImageData(0, 0, width, height).data;
   const inkMask = new Uint8Array(width * height);
   for (let i = 0; i < inkMask.length; i += 1) inkMask[i] = inkData[i * 4 + 3] > 128 ? 1 : 0;
@@ -727,7 +903,7 @@ function scoreTrace(canvas, glyph) {
     recall,
     precision,
     message: ok
-      ? `Good shape — ${Math.round(recall * 100)}% of the outline covered.`
+      ? `Good shape — ${Math.round(recall * 100)}% of the strokes covered.`
       : recall < 0.45
         ? "You are missing part of the shape. Try again, a bit bigger."
         : "Some strokes land outside the shape. Follow the guide more closely.",
@@ -848,8 +1024,63 @@ document.addEventListener("click", (event) => {
     return;
   }
 
+  const chunk = event.target.closest("[data-chunk]");
+  if (chunk && session) {
+    session.chosen.push(Number(chunk.dataset.chunk));
+    renderSlots();
+    return;
+  }
+
+  const slot = event.target.closest("[data-slot]");
+  if (slot && session) {
+    session.chosen.splice(Number(slot.dataset.slot), 1);
+    renderSlots();
+    return;
+  }
+
+  const insert = event.target.closest("[data-insert]");
+  if (insert) {
+    const input = $("#answer-input");
+    if (input) insertAtCursor(input, insert.dataset.insert);
+    return;
+  }
+
   const action = event.target.closest("[data-action]")?.dataset.action;
   if (!action) return;
+
+  if (action === "toggle-kana-pad") {
+    const pad = $("#kana-pad");
+    if (!pad) return;
+    pad.hidden = !pad.hidden;
+    event.target.closest("[data-action]").setAttribute("aria-expanded", String(!pad.hidden));
+    return;
+  }
+
+  if (action === "kana-backspace") {
+    const input = $("#answer-input");
+    if (!input) return;
+    const caret = input.selectionStart ?? input.value.length;
+    if (caret === 0) return;
+    input.value = input.value.slice(0, caret - 1) + input.value.slice(input.selectionEnd ?? caret);
+    input.focus();
+    input.setSelectionRange(caret - 1, caret - 1);
+    return;
+  }
+
+  if (action === "toggle-kana-input") {
+    const on = !store.getState().settings.kanaInput;
+    store.setKanaInput(on);
+    const button = event.target.closest("[data-action]");
+    button.setAttribute("aria-pressed", String(on));
+    button.textContent = `A→あ ${on ? "on" : "off"}`;
+    return;
+  }
+
+  if (action === "check-order") {
+    if (!session?.chosen?.length) return;
+    checkCurrentAnswer(session.chosen.map((index) => session.questions[session.index].options[index]).join(""));
+    return;
+  }
 
   if (action === "hint") {
     const q = session?.questions[session.index];
@@ -910,13 +1141,21 @@ document.addEventListener("click", (event) => {
     if (result.ok) {
       playTone(true);
       confetti(6);
-      store.recordAnswer({ itemId: (trace.script === "katakana" ? KATAKANA : HIRAGANA)[trace.index].id, ok: true });
+      const itemId = canvas.dataset.itemId;
+      if (itemId) store.recordAnswer({ itemId, ok: true });
     }
     return;
   }
 
+  if (action === "trace-animate") {
+    const canvas = $("#trace-canvas");
+    canvas?.animateOrder?.();
+    $("#trace-result").textContent = "Stroke order: one stroke at a time.";
+    return;
+  }
+
   if (action === "trace-next" || action === "trace-prev") {
-    const list = trace.script === "katakana" ? KATAKANA : HIRAGANA;
+    const list = traceList();
     const step = action === "trace-next" ? 1 : -1;
     trace.index = (trace.index + step + list.length) % list.length;
     renderWriting();
@@ -938,6 +1177,29 @@ document.addEventListener("click", (event) => {
     toast("Progress erased. Fresh start!");
     renderHome();
   }
+});
+
+document.addEventListener("input", (event) => {
+  if (event.target.id !== "answer-input") return;
+  const question = session?.questions[session.index];
+  if (!question || question.answerType !== "kana" || !store.getState().settings.kanaInput) return;
+  const input = event.target;
+  const before = input.value;
+  const after = convertLiveRomaji(before);
+  if (after === before) return;
+  const caret = input.selectionStart ?? before.length;
+  input.value = after;
+  const position = Math.max(0, caret + after.length - before.length);
+  input.setSelectionRange(position, position);
+});
+
+// Leaving the field commits a pending "n" so the learner sees ん, not n.
+document.addEventListener("focusout", (event) => {
+  if (event.target.id !== "answer-input") return;
+  const question = session?.questions[session.index];
+  if (!question || question.answerType !== "kana") return;
+  const input = event.target;
+  input.value = finalizeKana(input.value);
 });
 
 document.addEventListener("submit", (event) => {

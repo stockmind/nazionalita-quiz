@@ -3,6 +3,7 @@
 import { test, expect } from "@playwright/test";
 import { KANA } from "../../nihongo/js/kana.js";
 import { VOCAB } from "../../nihongo/js/vocab.js";
+import { PHRASES } from "../../nihongo/js/phrases.js";
 
 const ITEMS = new Map([...KANA, ...VOCAB].map((item) => [item.id, item]));
 
@@ -77,4 +78,43 @@ test("writing pad accepts a traced glyph", async ({ page }) => {
 
   await page.getByRole("button", { name: "Next →" }).click();
   await expect(page.getByTestId("trace-glyph")).not.toHaveText("あ");
+
+  // Kanji tab uses real KanjiVG stroke paths, not the font outline.
+  await page.getByRole("button", { name: /Kanji/ }).click();
+  await expect(page.getByTestId("trace-glyph")).toHaveText(/[\u4e00-\u9fff]/);
+  await expect(page.getByRole("button", { name: /Show order/ })).toBeVisible();
+  await page.getByRole("button", { name: /Show order/ }).click();
+  await expect(page.locator("#trace-result")).toContainText("Stroke order");
+});
+
+test("typing romaji turns into kana, and the kana pad can insert", async ({ page }) => {
+  await page.goto("/nihongo/");
+  await page.locator('.mode[data-start="numbers"]').click();
+
+  let converted = false;
+  for (let i = 0; i < 10 && !converted; i += 1) {
+    const card = page.getByTestId("prompt-card");
+    const item = ITEMS.get(await card.getAttribute("data-item"));
+    const exercise = await card.getAttribute("data-exercise");
+
+    if (exercise === "vocab_meaning" || exercise === "kana_listen") {
+      await page.locator(`[data-choice="${exercise === "vocab_meaning" ? item.en : item.glyph}"]`).click();
+    } else {
+      // On-screen pad first: it types kana for phones without a Japanese IME.
+      await page.getByRole("button", { name: /Kana pad/ }).click();
+      await page.locator('.kana-key[data-insert="か"]').click();
+      await expect(page.getByTestId("answer")).toHaveValue("か");
+
+      // Then romaji auto-conversion.
+      const input = page.getByTestId("answer");
+      await input.fill(item.romaji);
+      // A trailing romaji n is still pending until the field is left or checked.
+      await expect(input).toHaveValue(/^[\u3041-\u30fa\u30fc]+n?$/);
+      converted = true;
+      await page.getByTestId("check").click();
+      await expect(page.getByTestId("feedback")).toContainText("Right answer");
+    }
+    await page.getByTestId("next").click();
+  }
+  expect(converted).toBe(true);
 });

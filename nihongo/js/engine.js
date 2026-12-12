@@ -2,6 +2,7 @@
 // XP. No DOM, so it can be unit-tested with node:test.
 import { KANA, HIRAGANA, KATAKANA } from "./kana.js";
 import { VOCAB } from "./vocab.js";
+import { PHRASES } from "./phrases.js";
 
 export const LESSON_SIZE = 10;
 export const MAX_HEARTS = 3;
@@ -40,6 +41,91 @@ export function normalizeRomaji(value) {
     .normalize("NFKC")
     .toLowerCase()
     .replace(/[^a-z]/g, "");
+}
+
+// ----------------------------------------------------- romaji -> kana (IME-lite)
+// Hepburn and kunrei spellings both type the same kana, so a learner without a
+// Japanese keyboard never hits a dead key.
+const SYLLABLES = {
+  a: "あ", i: "い", u: "う", e: "え", o: "お",
+  ka: "か", ki: "き", ku: "く", ke: "け", ko: "こ",
+  ga: "が", gi: "ぎ", gu: "ぐ", ge: "げ", go: "ご",
+  sa: "さ", si: "し", shi: "し", su: "す", se: "せ", so: "そ",
+  za: "ざ", zi: "じ", ji: "じ", zu: "ず", ze: "ぜ", zo: "ぞ",
+  ta: "た", ti: "ち", chi: "ち", tu: "つ", tsu: "つ", te: "て", to: "と",
+  da: "だ", di: "ぢ", du: "づ", de: "で", do: "ど",
+  na: "な", ni: "に", nu: "ぬ", ne: "ね", no: "の",
+  ha: "は", hi: "ひ", hu: "ふ", fu: "ふ", he: "へ", ho: "ほ",
+  ba: "ば", bi: "び", bu: "ぶ", be: "べ", bo: "ぼ",
+  pa: "ぱ", pi: "ぴ", pu: "ぷ", pe: "ぺ", po: "ぽ",
+  ma: "ま", mi: "み", mu: "む", me: "め", mo: "も",
+  ya: "や", yu: "ゆ", yo: "よ",
+  ra: "ら", ri: "り", ru: "る", re: "れ", ro: "ろ",
+  wa: "わ", wo: "を", wi: "ゐ", we: "ゑ",
+  kya: "きゃ", kyu: "きゅ", kyo: "きょ",
+  gya: "ぎゃ", gyu: "ぎゅ", gyo: "ぎょ",
+  sha: "しゃ", shu: "しゅ", sho: "しょ", sya: "しゃ", syu: "しゅ", syo: "しょ",
+  ja: "じゃ", ju: "じゅ", jo: "じょ", jya: "じゃ", jyu: "じゅ", jyo: "じょ",
+  zya: "じゃ", zyu: "じゅ", zyo: "じょ",
+  cha: "ちゃ", chu: "ちゅ", cho: "ちょ", tya: "ちゃ", tyu: "ちゅ", tyo: "ちょ",
+  nya: "にゃ", nyu: "にゅ", nyo: "にょ",
+  hya: "ひゃ", hyu: "ひゅ", hyo: "ひょ",
+  bya: "びゃ", byu: "びゅ", byo: "びょ",
+  pya: "ぴゃ", pyu: "ぴゅ", pyo: "ぴょ",
+  mya: "みゃ", myu: "みゅ", myo: "みょ",
+  rya: "りゃ", ryu: "りゅ", ryo: "りょ",
+};
+
+/**
+ * Converts romaji to hiragana. A trailing incomplete syllable stays as typed
+ * while the learner is still typing; pass `final` to commit a lone "n" as ん.
+ */
+export function romajiToKana(value, { final = false } = {}) {
+  const text = String(value ?? "").toLowerCase();
+  let out = "";
+  let i = 0;
+  while (i < text.length) {
+    const ch = text[i];
+    const next = text[i + 1];
+    if (ch === "n") {
+      if (next === undefined) { out += final ? "ん" : "n"; i += 1; continue; }
+      if (next === "n") {
+        // "nna" is んな, not んあ; "nn" elsewhere is ん.
+        const third = text[i + 2];
+        if (third && "aiueoy".includes(third)) { out += "ん"; i += 1; continue; }
+        out += "ん"; i += 2; continue;
+      }
+      if (next === "'") { out += "ん"; i += 2; continue; }
+      if (!"aiueoy".includes(next)) { out += "ん"; i += 1; continue; }
+    }
+    if (ch === next && !"aiueon".includes(ch)) {
+      out += "っ"; i += 1; continue;
+    }
+    const three = text.slice(i, i + 3);
+    if (SYLLABLES[three]) { out += SYLLABLES[three]; i += 3; continue; }
+    const two = text.slice(i, i + 2);
+    if (SYLLABLES[two]) { out += SYLLABLES[two]; i += 2; continue; }
+    if (SYLLABLES[ch]) { out += SYLLABLES[ch]; i += 1; continue; }
+    out += ch; i += 1;
+  }
+  return out;
+}
+
+/** Same as convertLiveRomaji, but commits a trailing "n" as ん before checking. */
+export function finalizeKana(value) {
+  const text = String(value ?? "");
+  const match = /[A-Za-z]+$/.exec(text);
+  if (!match) return text;
+  return text.slice(0, match.index) + romajiToKana(match[0], { final: true });
+}
+
+/** Converts only the latin run at the end, so committed kana is never rewritten. */
+export function convertLiveRomaji(value) {
+  const text = String(value ?? "");
+  const match = /[A-Za-z]+$/.exec(text);
+  if (!match) return text;
+  const kana = romajiToKana(match[0]);
+  return text.slice(0, match.index) + kana;
 }
 
 // ------------------------------------------------------------------ questions
@@ -130,6 +216,24 @@ export function makeQuestion(item, exerciseId, { rng = Math.random } = {}) {
     };
   }
 
+  if (item.kind === "phrase") {
+    return {
+      itemId: item.id,
+      itemKind: "phrase",
+      exerciseId: "phrase_order",
+      item,
+      instruction: "Build the sentence",
+      prompt: item.en,
+      promptLabel: "English",
+      sub: "Tap the chunks in order",
+      answerKind: "order",
+      options: shuffle([...item.tokens], rng),
+      answers: [item.kana],
+      hint: `It starts with “${item.tokens[0]}”.`,
+      speak: item.kana,
+    };
+  }
+
   const domainPool = VOCAB.filter((v) => v.domain === item.domain);
   const written = item.written;
   const kanaAnswers = [item.kana, ...item.kanaAlt];
@@ -188,6 +292,9 @@ export function checkQuestion(question, value) {
   if (question.answerKind === "choice") {
     return { ok: question.answers.includes(given), given, expected: question.answers[0] };
   }
+  if (question.answerKind === "order") {
+    return { ok: normalizeKana(given) === normalizeKana(question.answers[0]), given, expected: question.answers[0] };
+  }
   const normalized = question.answerType === "kana" ? normalizeKana(given) : normalizeRomaji(given);
   const ok = question.answers.some((answer) => (
     question.answerType === "kana" ? normalizeKana(answer) === normalized : normalizeRomaji(answer) === normalized
@@ -240,20 +347,31 @@ export function buildSession({
     weights[index] = 0;
     const exerciseId = item.kind === "kana"
       ? kanaQuestions(item, { rng, withAudio })
-      : vocabQuestions(item, { rng });
+      : item.kind === "phrase"
+        ? "phrase_order"
+        : vocabQuestions(item, { rng });
     questions.push(makeQuestion(item, exerciseId, { rng }));
   }
   return questions;
 }
 
-/** Deck by id: hiragana | katakana | kana | every vocab domain | vocab | all. */
-export function deckItems(deck, vocab = VOCAB, kana = KANA) {
+/** Deck by id: hiragana | katakana | kana | a vocab domain | vocab | phrases | all. */
+export function deckItems(deck, vocab = VOCAB, kana = KANA, phrases = PHRASES) {
   if (deck === "hiragana") return kana.filter((k) => k.script === "hiragana");
   if (deck === "katakana") return kana.filter((k) => k.script === "katakana");
   if (deck === "kana") return kana;
   if (deck === "vocab") return vocab;
-  if (deck === "all") return [...kana, ...vocab];
+  if (deck === "phrases") return phrases;
+  if (deck === "all") return [...kana, ...vocab, ...phrases];
   return vocab.filter((v) => v.domain === deck);
+}
+
+/** Items seen before whose review date has passed. */
+export function dueItems(items, mastery = {}, now = Date.now()) {
+  return items.filter((item) => {
+    const entry = mastery[item.id];
+    return Boolean(entry?.seen) && (entry.due ?? 0) <= now;
+  });
 }
 
 // --------------------------------------------------------------- level / XP

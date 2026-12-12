@@ -22,7 +22,7 @@ export function defaultState() {
     totals: { answered: 0, correct: 0, lessons: 0, perfectLessons: 0 },
     mastery: {},
     achievements: {},
-    settings: { sound: true, lastDeck: "hiragana" },
+    settings: { sound: true, lastDeck: "hiragana", kanaInput: true },
   };
 }
 
@@ -52,6 +52,7 @@ function mergeState(raw) {
   };
   state.xp = Number.isFinite(state.xp) ? state.xp : 0;
   if (typeof state.settings.lastDeck !== "string") state.settings.lastDeck = "hiragana";
+  state.settings.kanaInput = state.settings.kanaInput !== false;
   return state;
 }
 
@@ -145,6 +146,11 @@ export function createStore(storage = globalThis.localStorage, now = () => Date.
     save();
   };
 
+  const setKanaInput = (on) => {
+    state.settings.kanaInput = Boolean(on);
+    save();
+  };
+
   const setLastDeck = (deck) => {
     if (typeof deck === "string") state.settings.lastDeck = deck;
     save();
@@ -163,6 +169,7 @@ export function createStore(storage = globalThis.localStorage, now = () => Date.
     recordAnswer,
     finishLesson,
     setSound,
+    setKanaInput,
     setLastDeck,
     reset,
     save,

@@ -4,16 +4,22 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { HIRAGANA, KATAKANA, KANA, KANA_BY_ID } from "../../nihongo/js/kana.js";
 import { VOCAB, DOMAINS } from "../../nihongo/js/vocab.js";
+import { PHRASES } from "../../nihongo/js/phrases.js";
 import {
   buildSession,
   checkQuestion,
   deckItems,
+  dueItems,
   makeQuestion,
   normalizeKana,
   toHiragana,
+  romajiToKana,
+  convertLiveRomaji,
+  finalizeKana,
   lessonXp,
 } from "../../nihongo/js/engine.js";
 import { createStore, STORAGE_KEY } from "../../nihongo/js/store.js";
+import { readFileSync } from "node:fs";
 
 /** Deterministic rng so selection tests never flake. */
 function seeded(seed = 1) {
@@ -91,12 +97,48 @@ test("vocab: kanji never disagree with the reading", () => {
   assert.deepEqual(suspicious, []);
 });
 
+test("phrases: chunks rebuild the sentence", () => {
+  assert.ok(PHRASES.length >= 12);
+  assert.equal(new Set(PHRASES.map((p) => p.id)).size, PHRASES.length);
+  assert.equal(new Set(PHRASES.map((p) => p.kana)).size, PHRASES.length);
+  for (const phrase of PHRASES) {
+    assert.equal(phrase.tokens.join(""), phrase.kana, phrase.id);
+    assert.equal(phrase.written, phrase.kana);
+    assert.ok(phrase.en.length > 0 && phrase.romaji.length > 0);
+    for (const token of phrase.tokens) assert.ok(token.length > 0);
+  }
+});
+
+test("phrase questions: the right order passes, the wrong one does not", () => {
+  const phrase = PHRASES[0];
+  const question = makeQuestion(phrase, "phrase_order", { rng: seeded(9) });
+  assert.equal(question.answerKind, "order");
+  assert.deepEqual([...question.options].sort(), [...phrase.tokens].sort());
+  assert.equal(checkQuestion(question, phrase.kana).ok, true);
+  const reversed = [...phrase.tokens].reverse().join("");
+  assert.equal(checkQuestion(question, reversed).ok, false);
+  assert.equal(checkQuestion(question, "").ok, false);
+});
+
+test("dueItems: only seen items whose review date has passed", () => {
+  const items = deckItems("phrases").slice(0, 3);
+  const now = 1_000_000;
+  const mastery = {
+    [items[0].id]: { seen: 1, box: 1, due: now - 1 },
+    [items[1].id]: { seen: 1, box: 3, due: now + 60_000 },
+    // items[2] never seen
+  };
+  assert.deepEqual(dueItems(items, mastery, now).map((i) => i.id), [items[0].id]);
+  assert.deepEqual(dueItems(items, {}, now), []);
+});
+
 test("deckItems resolves scripts, domains and the full deck", () => {
   assert.equal(deckItems("hiragana").length, 104);
   assert.equal(deckItems("katakana").length, 104);
   assert.equal(deckItems("kana").length, 208);
   assert.equal(deckItems("vocab").length, VOCAB.length);
-  assert.equal(deckItems("all").length, VOCAB.length + 208);
+  assert.equal(deckItems("phrases").length, PHRASES.length);
+  assert.equal(deckItems("all").length, VOCAB.length + 208 + PHRASES.length);
   for (const domain of DOMAINS) {
     assert.ok(deckItems(domain.id).length > 0);
     assert.ok(deckItems(domain.id).every((v) => v.domain === domain.id));
@@ -123,6 +165,31 @@ test("kana typing: katakana answer works for a hiragana card", () => {
   assert.equal(checkQuestion(q, "か").ok, true);
   assert.equal(checkQuestion(q, "カ").ok, true);
   assert.equal(checkQuestion(q, "き").ok, false);
+});
+
+test("romaji converts to kana like a Japanese IME", () => {
+  const cases = {
+    ka: "か", kya: "きゃ", sha: "しゃ", sya: "しゃ", tsu: "つ", tu: "つ",
+    shi: "し", si: "し", chi: "ち", ti: "ち", ji: "じ", zi: "じ", fu: "ふ",
+    wo: "を", ja: "じゃ", gakkou: "がっこう", kitte: "きって",
+    konnichiha: "こんにちは", shinjuku: "しんじゅく", kanna: "かんな",
+    sensei: "せんせい", gyuunyuu: "ぎゅうにゅう", kanpai: "かんぱい",
+    "kan'i": "かんい", kyou: "きょう",
+  };
+  for (const [romaji, kana] of Object.entries(cases)) {
+    assert.equal(romajiToKana(romaji), kana, romaji);
+  }
+  // A lone trailing n is still being typed; committed only on check.
+  assert.equal(romajiToKana("byouin"), "びょういn");
+  assert.equal(romajiToKana("byouin", { final: true }), "びょういん");
+});
+
+test("live conversion rewrites only the latin tail", () => {
+  assert.equal(convertLiveRomaji("ka"), "か");
+  assert.equal(convertLiveRomaji("すしka"), "すしか");
+  assert.equal(convertLiveRomaji("すし"), "すし");
+  assert.equal(convertLiveRomaji("k"), "k");
+  assert.equal(finalizeKana("かn"), "かん");
 });
 
 test("vocab questions: reading, meaning and recall all check out", () => {
@@ -170,6 +237,21 @@ test("xp: perfect sessions pay more than broken ones", () => {
   const broken = [...perfect.slice(0, 5), ...Array.from({ length: 5 }, () => ({ ok: false }))];
   assert.ok(lessonXp(perfect) > lessonXp(broken));
   assert.equal(lessonXp([]), 10);
+});
+
+test("stroke data covers every kana and every kanji in the deck", () => {
+  const strokes = JSON.parse(readFileSync(new URL("../../nihongo/data/kanji-strokes.json", import.meta.url), "utf8"));
+  const deckKanji = [...new Set(VOCAB.flatMap((item) => [...(item.kanji ?? "")]))];
+  for (const item of KANA) {
+    assert.ok(strokes[item.glyph]?.paths?.length, `missing strokes for ${item.glyph}`);
+  }
+  for (const char of deckKanji) {
+    assert.ok(strokes[char]?.paths?.length, `missing strokes for ${char}`);
+  }
+  for (const [glyph, entry] of Object.entries(strokes)) {
+    assert.equal(entry.viewBox, 109, glyph);
+    for (const path of entry.paths) assert.match(path, /^[Mm]/, `${glyph} path does not start with a move`);
+  }
 });
 
 test("store: answers move the box, reset clears everything", () => {
