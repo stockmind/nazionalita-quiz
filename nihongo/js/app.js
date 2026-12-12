@@ -306,7 +306,7 @@ function renderHome() {
       </div>
     </section>
 
-    <p class="footnote">Progress stays in this browser · ${accuracy}% correct so far · <span id="app-version"></span></p>
+    <p class="footnote">Progress stays in this browser · ${accuracy}% correct so far</p>
   `;
 
   refreshTop();
