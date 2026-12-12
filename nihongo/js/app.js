@@ -2,6 +2,7 @@
 import { HIRAGANA, KATAKANA } from "./kana.js";
 import { VOCAB, DOMAINS } from "./vocab.js";
 import { PHRASES } from "./phrases.js";
+import { PASSAGES } from "./reader.js";
 import { VERB_GROUP_RULE } from "./verbs.js";
 import {
   buildSession,
@@ -17,7 +18,7 @@ import {
 } from "./engine.js";
 import { createStore, ACHIEVEMENTS, masteredIds } from "./store.js";
 
-const APP_VERSION = "0.3.0";
+const APP_VERSION = "0.4.0";
 const store = createStore();
 let soundOn = store.getState().settings.sound;
 let session = null;
@@ -30,6 +31,8 @@ const screens = {
   quiz: $("#screen-quiz"),
   result: $("#screen-result"),
   writing: $("#screen-writing"),
+  reader: $("#screen-reader"),
+  glossary: $("#screen-glossary"),
   stats: $("#screen-stats"),
 };
 
@@ -294,7 +297,13 @@ function renderHome() {
         <span>motor memory</span>
       </div>
       <p class="lead">Trace each kana on screen. Drawing the shape is what makes it stick when you read it later.</p>
-      <button class="btn btn-blue" type="button" data-nav="writing">✍️ Open the writing pad</button>
+      <div class="btn-row two">
+        <button class="btn btn-blue" type="button" data-nav="writing">✍️ Writing pad</button>
+        <button class="btn btn-ghost" type="button" data-nav="reader">📖 Read a passage</button>
+      </div>
+      <div class="btn-row two" style="margin-top:10px">
+        <button class="btn btn-ghost" type="button" data-nav="glossary">📚 Word list</button>
+      </div>
     </section>
 
     <p class="footnote">Progress stays in this browser · ${accuracy}% correct so far · <span id="app-version"></span></p>
@@ -918,6 +927,95 @@ function scoreTrace(canvas, glyph, strokes) {
   };
 }
 
+// ------------------------------------------------------------------ reader
+let readerIndex = 0;
+
+function renderReader(index = readerIndex) {
+  const state = store.getState();
+  readerIndex = Math.max(0, Math.min(index, PASSAGES.length - 1));
+  const passage = PASSAGES[readerIndex];
+  screens.reader.innerHTML = `
+    <div class="reader-wrap">
+      <div class="segmented reader-tabs" role="group" aria-label="Passages">
+        ${PASSAGES.map((p, i) => `<button type="button" class="${i === readerIndex ? "is-on" : ""}" data-passage="${i}">${escapeHtml(p.title)}${state.reader[p.id] ? " ✓" : ""}</button>`).join("")}
+      </div>
+      <section class="card panel">
+        <div class="panel-head">
+          <h2>${escapeHtml(passage.title)}</h2>
+          <span>${escapeHtml(passage.level)}</span>
+        </div>
+        <ul class="reader-lines">
+          ${passage.sentences.map((sentence, i) => `
+            <li>
+              <button class="reader-line" type="button" data-line="${i}" aria-expanded="false">
+                <span class="reader-jp jp" data-testid="reader-jp">${escapeHtml(sentence.jp)}</span>
+                <span class="reader-kana jp">${escapeHtml(sentence.kana)}</span>
+              </button>
+              <p class="reader-en" hidden>${escapeHtml(sentence.en)}</p>
+              ${speakButton(sentence.kana, "Listen to the sentence")}
+            </li>`).join("")}
+        </ul>
+        <p class="lead">Tap a line for the meaning. Read it aloud with the speaker, then move on.</p>
+        <button class="btn btn-primary" type="button" data-action="reader-done">
+          ${state.reader[passage.id] ? "Read again" : "I read this passage"}
+        </button>
+      </section>
+      <button class="btn btn-ghost" type="button" data-nav="home">🏠 Home</button>
+    </div>
+  `;
+  showScreen("reader");
+}
+
+// ---------------------------------------------------------------- glossary
+let glossaryDomain = "all";
+
+function renderGlossary(query = "") {
+  const state = store.getState();
+  const rows = VOCAB.filter((item) => glossaryDomain === "all" || item.domain === glossaryDomain);
+  screens.glossary.innerHTML = `
+    <div class="glossary-wrap">
+      <section class="card panel">
+        <div class="panel-head"><h2>Word list</h2><span>${VOCAB.length} words</span></div>
+        <input id="glossary-search" class="answer-input" type="search" placeholder="Search in English, romaji or kana…" value="${escapeHtml(query)}" autocomplete="off" aria-label="Search words" />
+        <div class="segmented glossary-domains" role="group" aria-label="Filter by topic">
+          <button type="button" class="${glossaryDomain === "all" ? "is-on" : ""}" data-domain="all">All</button>
+          ${DOMAINS.map((d) => `<button type="button" class="${glossaryDomain === d.id ? "is-on" : ""}" data-domain="${d.id}">${d.icon} ${escapeHtml(d.label)}</button>`).join("")}
+        </div>
+        <ul class="glossary-list">
+          ${rows.map((item) => {
+            const box = state.mastery[item.id]?.box ?? 0;
+            return `<li class="glossary-row" data-search="${escapeHtml([item.written, item.kana, item.romaji, item.en].join(" ").toLowerCase())}">
+              <span class="glossary-jp jp">${escapeHtml(item.written)}</span>
+              <span class="glossary-copy">
+                <b>${escapeHtml(item.en)}</b>
+                <span class="jp">${escapeHtml(item.kana)}</span> · ${escapeHtml(item.romaji)}
+              </span>
+              <span class="glossary-box${box >= 4 ? " is-known" : ""}" title="${box >= 4 ? "Mastered" : `Box ${box} of 5`}">${box >= 4 ? "✓" : box}</span>
+              ${speakButton(item.kana)}
+            </li>`;
+          }).join("")}
+        </ul>
+        <p id="glossary-empty" class="lead" hidden>Nothing matches that search.</p>
+      </section>
+      <button class="btn btn-ghost" type="button" data-nav="home">🏠 Home</button>
+    </div>
+  `;
+  showScreen("glossary");
+  filterGlossary(query);
+}
+
+function filterGlossary(query) {
+  const needle = String(query ?? "").trim().toLowerCase();
+  let visible = 0;
+  screens.glossary.querySelectorAll(".glossary-row").forEach((row) => {
+    const match = !needle || (row.dataset.search ?? "").includes(needle);
+    row.hidden = !match;
+    if (match) visible += 1;
+  });
+  const empty = $("#glossary-empty");
+  if (empty) empty.hidden = visible > 0;
+}
+
 // ------------------------------------------------------------------- stats
 function renderStats() {
   const state = store.getState();
@@ -1009,6 +1107,8 @@ document.addEventListener("click", (event) => {
     if (session && !screens.quiz.hidden) session = null;
     if (nav.dataset.nav === "stats") renderStats();
     else if (nav.dataset.nav === "writing") renderWriting();
+    else if (nav.dataset.nav === "reader") renderReader();
+    else if (nav.dataset.nav === "glossary") renderGlossary();
     else renderHome();
     return;
   }
@@ -1043,6 +1143,29 @@ document.addEventListener("click", (event) => {
   if (slot && session) {
     session.chosen.splice(Number(slot.dataset.slot), 1);
     renderSlots();
+    return;
+  }
+
+  const passage = event.target.closest("[data-passage]");
+  if (passage) {
+    renderReader(Number(passage.dataset.passage));
+    return;
+  }
+
+  const line = event.target.closest("[data-line]");
+  if (line) {
+    const meaning = line.parentElement.querySelector(".reader-en");
+    if (meaning) {
+      meaning.hidden = !meaning.hidden;
+      line.setAttribute("aria-expanded", String(!meaning.hidden));
+    }
+    return;
+  }
+
+  const domain = event.target.closest("[data-domain]");
+  if (domain) {
+    glossaryDomain = domain.dataset.domain;
+    renderGlossary($("#glossary-search")?.value ?? "");
     return;
   }
 
@@ -1155,6 +1278,13 @@ document.addEventListener("click", (event) => {
     return;
   }
 
+  if (action === "reader-done") {
+    store.markPassageRead(PASSAGES[readerIndex].id);
+    toast("Passage marked as read ✓", true);
+    renderReader(readerIndex);
+    return;
+  }
+
   if (action === "trace-animate") {
     const canvas = $("#trace-canvas");
     canvas?.animateOrder?.();
@@ -1188,6 +1318,10 @@ document.addEventListener("click", (event) => {
 });
 
 document.addEventListener("input", (event) => {
+  if (event.target.id === "glossary-search") {
+    filterGlossary(event.target.value);
+    return;
+  }
   if (event.target.id !== "answer-input") return;
   const question = session?.questions[session.index];
   if (!question || question.answerType !== "kana" || !store.getState().settings.kanaInput) return;

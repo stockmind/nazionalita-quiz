@@ -60,7 +60,7 @@ test("a full numbers session ends with a result and saved progress", async ({ pa
 
 test("writing pad accepts a traced glyph", async ({ page }) => {
   await page.goto("/nihongo/");
-  await page.getByRole("button", { name: /Open the writing pad/ }).click();
+  await page.getByRole("button", { name: /Writing pad/ }).click();
   await expect(page.getByTestId("trace-glyph")).toBeVisible();
 
   const canvas = page.locator("#trace-canvas");
@@ -140,4 +140,40 @@ test("verb drill asks for the right form and shows the whole table", async ({ pa
   await expect(page.getByTestId("explain")).toContainText(verb.masu);
   await expect(page.getByTestId("explain")).toContainText(verb.neg);
   await expect(page.getByTestId("explain")).toContainText(verb.te);
+});
+
+test("reader: a passage opens, meaning toggles and progress is saved", async ({ page }) => {
+  await page.goto("/nihongo/");
+  await page.getByRole("button", { name: /Read a passage/ }).click();
+  await expect(page.getByTestId("reader-jp").first()).toBeVisible();
+
+  await page.locator('[data-line="0"]').click();
+  await expect(page.locator(".reader-en").first()).toBeVisible();
+  await expect(page.locator(".reader-en").first()).toContainText(/[a-z]/);
+
+  await page.getByRole("button", { name: /I read this passage/ }).click();
+  await expect(page.locator('[data-passage="0"]')).toContainText("✓");
+
+  await page.reload();
+  await page.getByRole("button", { name: /Read a passage/ }).click();
+  await expect(page.locator('[data-passage="0"]')).toContainText("✓");
+});
+
+test("glossary: search and topic filter narrow the word list", async ({ page }) => {
+  await page.goto("/nihongo/");
+  await page.getByRole("button", { name: /Word list/ }).click();
+
+  const rows = page.locator(".glossary-row");
+  const total = await rows.count();
+  expect(total).toBeGreaterThan(200);
+
+  await page.locator("#glossary-search").fill("sushi");
+  await expect(page.locator(".glossary-row:visible")).toHaveCount(1);
+  await expect(page.locator(".glossary-row:visible")).toContainText("寿司");
+
+  await page.locator("#glossary-search").fill("");
+  await page.locator('[data-domain="shopping"]').click();
+  const shopping = await page.locator(".glossary-row:visible").count();
+  expect(shopping).toBeGreaterThan(10);
+  expect(shopping).toBeLessThan(total);
 });

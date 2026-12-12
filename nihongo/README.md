@@ -16,9 +16,9 @@ ordered so nothing is learned before it can be used.
 | Stage | Content | Size | Result |
 | --- | --- | --- | --- |
 | 0. Kana | 46 base hiragana + 25 voiced + 33 yōon, mirrored in katakana | **208 glyphs** | Read any kana word, including menus and shop signs |
-| 1. Core words | N5 everyday vocabulary, grouped by situation | **~800** (237 shipped) | Order food, shop, ask directions, read signs |
-| 2. Kanji | N5 kanji taught inside words, never as isolated shapes | **80** (about 220 already appear in words) | Recognise the kanji of words you already know |
-| 3. Phrases | Survival sentence patterns, built chunk by chunk | **~120** (32 shipped) | Handle a shop, a restaurant, a station, a hotel |
+| 1. Core words | N5 everyday vocabulary, grouped by situation | **~800** (284 shipped) | Order food, shop, ask directions, read signs |
+| 2. Kanji | N5 kanji taught inside words, never as isolated shapes | **80** (about 259 already appear in words) | Recognise the kanji of words you already know |
+| 3. Phrases | Survival sentence patterns, built chunk by chunk | **~120** (52 shipped) | Handle a shop, a restaurant, a station, a hotel |
 | 3b. Verb forms | ます, て, た, ません, drilled per verb | **30 verbs** | Say what happened, ask someone to do something |
 | 4. N4 | 300 kanji, ~1,500 words, basic grammar | | Simple articles, instructions, forms |
 | 5. N3 | 650 kanji, ~3,700 words | | **Basic novels and manga with a dictionary** |
@@ -29,8 +29,8 @@ Two honest notes:
   and is *not* required to read a light novel: roughly 650 kanji and 3,700 words
   cover the great majority of running text in that genre. Everything below N3 is
   survival and reading announcements, not literature.
-- **This deck is month one, not fluency.** 208 kana + 237 words + 32 sentences +
-  30 verbs is the first rung. The data file is built to grow to 800 words and 80 kanji without
+- **This deck is month one, not fluency.** 208 kana + 284 words + 52 sentences +
+  30 verbs + 8 passages is the first rung. The data file is built to grow to 800 words and 80 kanji without
   touching the engine.
 
 ### Order inside the course
@@ -74,7 +74,7 @@ Answer rules:
   are plausible rather than absurd.
 
 The writing pad draws **real stroke paths** from KanjiVG (all 208 kana and every
-kanji in the deck, 431 glyphs, `data/kanji-strokes.json`). "Show order" replays
+kanji in the deck, 467 glyphs, `data/kanji-strokes.json`). "Show order" replays
 them one at a time; scoring is still shape coverage and precision on a 32×32
 grid, so a wobbly hand passes and a wrong shape does not.
 
@@ -107,6 +107,11 @@ Typing does not need a Japanese keyboard:
   reading, romaji, meaning, pronunciation button and a one-line note.
 - **Result**: score, XP, level-up, missed items, retry-misses, next session.
 - **Writing pad**: script switch, glyph navigation, guided canvas, clear/check.
+- **Reading**: eight short passages, tap a line for the meaning, speaker button
+  per line, and a per-passage "read" mark stored locally.
+- **Word list**: every word, searchable in English, romaji or kana, filterable by
+  topic, with the mastery box and pronunciation. A dictionary for when a lesson
+  leaves you with a question.
 - **Progress**: per-deck bars, badges, sound toggle, reset.
 
 ## Files
@@ -119,6 +124,7 @@ Typing does not need a Japanese keyboard:
 | `js/vocab.js` | Word deck: `[domain, kana, romaji, English, kanji, tip]` |
 | `js/phrases.js` | Sentence deck: chunks whose join is the sentence |
 | `js/verbs.js` | Verb table: dictionary, ます, ません, て, た, group |
+| `js/reader.js` | Graded passages; their kanji must exist in the word deck |
 | `data/kanji-strokes.json` | KanjiVG stroke paths, licensed CC BY-SA 3.0 |
 | `tools/build-kanji-strokes.mjs` | Rebuilds that JSON from KanjiVG |
 | `js/engine.js` | Pure: normalisation, question generation, weighted selection, XP |
@@ -147,8 +153,8 @@ open `http://127.0.0.1:4173/nihongo/`.
 
 ## Limits and next steps
 
-- Deck is 237 words / 9 domains, 32 sentences and 30 verbs. Target for stage 1
-  is ~800 words and ~120 sentences.
+- Deck is 284 words / 9 domains, 52 sentences, 30 verbs and 8 passages. Target
+  for stage 1 is ~800 words and ~120 sentences.
 - No grammar explanations beyond the one-line note; conjugation is drilled as
   forms, not taught as a system (no ない/た/conditional chain).
 - Verbs outside the 30 in `js/verbs.js` are not drilled; adding one means adding
@@ -158,8 +164,8 @@ open `http://127.0.0.1:4173/nihongo/`.
 - Kanji are still taught through words: there is no kanji-only deck, no radicals
   and no reading-theory drill (on'yomi vs kun'yomi).
 - Only Chromium is tested (desktop + Pixel 5 emulation).
-- Next, in value order: fill N5 to 800 words and ~120 sentences; a graded reader
-  that only shows sentences built from mastered items; N4 deck (300 kanji,
+- Next, in value order: fill N5 to 800 words and ~120 sentences; more passages
+  (and a "only words you have mastered" reader mode); N4 deck (300 kanji,
   1,500 words); kanji readings deck built from the words you already know.
 
 ## Third-party data

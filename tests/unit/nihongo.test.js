@@ -6,6 +6,7 @@ import { HIRAGANA, KATAKANA, KANA, KANA_BY_ID } from "../../nihongo/js/kana.js";
 import { VOCAB, DOMAINS } from "../../nihongo/js/vocab.js";
 import { PHRASES } from "../../nihongo/js/phrases.js";
 import { VERBS } from "../../nihongo/js/verbs.js";
+import { PASSAGES } from "../../nihongo/js/reader.js";
 import {
   buildSession,
   checkQuestion,
@@ -290,6 +291,43 @@ test("stroke data covers every kana and every kanji in the deck", () => {
     assert.equal(entry.viewBox, 109, glyph);
     for (const path of entry.paths) assert.match(path, /^[Mm]/, `${glyph} path does not start with a move`);
   }
+});
+
+test("reader: passages only use kanji that the word deck teaches", () => {
+  const taught = new Set(VOCAB.flatMap((item) => [...(item.kanji ?? "")]));
+  assert.ok(PASSAGES.length >= 6);
+  assert.equal(new Set(PASSAGES.map((p) => p.id)).size, PASSAGES.length);
+  let sentences = 0;
+  for (const passage of PASSAGES) {
+    assert.ok(passage.title && passage.level, passage.id);
+    for (const sentence of passage.sentences) {
+      sentences += 1;
+      assert.ok(sentence.jp && sentence.kana && sentence.en, passage.id);
+      for (const char of sentence.jp) {
+        if (/[\u4e00-\u9fff]/.test(char)) {
+          assert.ok(taught.has(char), `${passage.id}: kanji ${char} is not in the deck`);
+        }
+      }
+      // The kana line must be the readable version of the sentence.
+      assert.equal(sentence.kana.length >= sentence.jp.length - 4, true, passage.id);
+    }
+  }
+  assert.ok(sentences >= 24);
+});
+
+test("store: reader progress is saved and old states still load", () => {
+  const legacy = JSON.stringify({ version: 1, xp: 120, mastery: {}, totals: { lessons: 2 } });
+  const storage = fakeStorage({ [STORAGE_KEY]: legacy });
+  const store = createStore(storage, () => 0);
+  assert.equal(store.getState().xp, 120);
+  assert.equal(store.getState().version, 2);
+  assert.deepEqual(store.getState().reader, {});
+
+  store.markPassageRead("reader-1");
+  assert.ok(Object.hasOwn(store.getState().reader, "reader-1"));
+
+  const reloaded = createStore(storage, () => 0);
+  assert.ok(Object.hasOwn(reloaded.getState().reader, "reader-1"));
 });
 
 test("store: answers move the box, reset clears everything", () => {

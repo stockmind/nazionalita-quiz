@@ -195,3 +195,78 @@
 .chunk.is-used { opacity: 0.35; cursor: default; }
 .chunk-used { background: var(--blue-soft); border-color: #bfe6ff; }
 .build .btn { justify-self: start; }
+
+/* Reader */
+.reader-wrap, .glossary-wrap { width: min(100%, 720px); margin: 0 auto; display: grid; gap: 14px; }
+.reader-tabs { flex-wrap: wrap; border-radius: 18px; }
+.reader-lines { list-style: none; margin: 4px 0 12px; padding: 0; display: grid; gap: 8px; }
+.reader-lines li { position: relative; }
+.reader-line {
+  width: 100%;
+  display: grid;
+  gap: 4px;
+  padding: 12px 14px;
+  text-align: left;
+  font: inherit;
+  background: var(--bg);
+  border: 2px solid var(--line);
+  border-radius: 14px;
+  cursor: pointer;
+}
+.reader-line:hover { border-color: #cfe8ff; }
+.reader-line:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+.reader-jp { font-size: 20px; font-weight: 700; line-height: 1.4; }
+.reader-kana { font-size: 13px; color: var(--muted); font-weight: 600; }
+.reader-en { margin: 4px 0 0; padding-left: 14px; font-size: 14px; font-weight: 700; color: var(--green-dark); }
+.reader-lines .speak-btn { position: absolute; right: 8px; top: 8px; }
+
+/* Glossary */
+#glossary-search { margin: 4px 0 10px; }
+.glossary-domains { flex-wrap: wrap; border-radius: 18px; margin-bottom: 10px; }
+.glossary-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; max-height: 62vh; overflow-y: auto; }
+.glossary-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--line);
+}
+.glossary-row:last-child { border-bottom: 0; }
+.glossary-jp { flex: 0 0 auto; min-width: 62px; font-size: 20px; font-weight: 700; }
+.glossary-copy { flex: 1; min-width: 0; font-size: 12px; font-weight: 700; color: var(--muted); line-height: 1.35; }
+.glossary-copy b { display: block; font-size: 14px; color: var(--ink); }
+.glossary-box {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 900;
+  color: var(--muted);
+  background: var(--bg);
+  border: 2px solid var(--line);
+}
+.glossary-box.is-known { color: #fff; background: var(--green); border-color: var(--green); }
+
+/* Author display rules must not defeat the hidden attribute. */
+[hidden] { display: none !important; }
+
+/* Reader/glossary fit on a phone */
+.reader-line { padding-right: 54px; }
+#glossary-search {
+  padding: 10px 12px;
+  font-size: 15px;
+  text-align: left;
+  border-radius: 12px;
+}
+.glossary-row .speak-btn { flex: 0 0 auto; }
+
+@media (max-width: 480px) {
+  .glossary-row { gap: 8px; padding: 8px 2px; }
+  .glossary-jp { min-width: 0; font-size: 19px; }
+  .glossary-copy { font-size: 11px; }
+  .glossary-copy b { font-size: 13px; }
+  .glossary-box { width: 22px; height: 22px; }
+}

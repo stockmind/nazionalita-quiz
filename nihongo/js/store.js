@@ -16,12 +16,13 @@ export const ACHIEVEMENTS = [
 
 export function defaultState() {
   return {
-    version: 1,
+    version: 2,
     xp: 0,
     streak: { count: 0, lastDay: null },
     totals: { answered: 0, correct: 0, lessons: 0, perfectLessons: 0 },
     mastery: {},
     achievements: {},
+    reader: {},
     settings: { sound: true, lastDeck: "hiragana", kanaInput: true },
   };
 }
@@ -43,12 +44,13 @@ function mergeState(raw) {
   const state = {
     ...base,
     ...raw,
-    version: 1,
+    version: 2,
     streak: { ...base.streak, ...(raw.streak ?? {}) },
     totals: { ...base.totals, ...(raw.totals ?? {}) },
     settings: { ...base.settings, ...(raw.settings ?? {}) },
     mastery: raw.mastery && typeof raw.mastery === "object" ? raw.mastery : {},
     achievements: raw.achievements && typeof raw.achievements === "object" ? raw.achievements : {},
+    reader: raw.reader && typeof raw.reader === "object" ? raw.reader : {},
   };
   state.xp = Number.isFinite(state.xp) ? state.xp : 0;
   if (typeof state.settings.lastDeck !== "string") state.settings.lastDeck = "hiragana";
@@ -146,6 +148,12 @@ export function createStore(storage = globalThis.localStorage, now = () => Date.
     save();
   };
 
+  const markPassageRead = (id) => {
+    if (!id) return;
+    state.reader[id] = now();
+    save();
+  };
+
   const setKanaInput = (on) => {
     state.settings.kanaInput = Boolean(on);
     save();
@@ -170,6 +178,7 @@ export function createStore(storage = globalThis.localStorage, now = () => Date.
     finishLesson,
     setSound,
     setKanaInput,
+    markPassageRead,
     setLastDeck,
     reset,
     save,

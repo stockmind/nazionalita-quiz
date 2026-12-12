@@ -281,6 +281,63 @@ const RAW = [
 
   ["numbers", "まん", "man", "ten thousand", "万", null],
   ["numbers", "ゼロ", "zero", "zero", null, null],
+
+  // --- fourth wave: colours, meals, weekdays, polite service phrases.
+  ["greetings", "おひさしぶりです", "ohisashiburi desu", "long time no see", "お久しぶりです", null],
+  ["greetings", "いらっしゃいませ", "irasshaimase", "welcome (shop staff)", null, "You only hear it; customers do not say it."],
+  ["greetings", "かしこまりました", "kashikomarimashita", "certainly (very polite)", "畏まりました", "Shop and hotel staff answering a request."],
+  ["greetings", "ええ", "ee", "yeah", null, null],
+  ["greetings", "ちょっとまって", "chotto matte", "wait a moment", "ちょっと待って", "Casual; add ください to be polite."],
+
+  ["shopping", "おみやげ", "omiyage", "souvenir", "お土産", null],
+  ["shopping", "サイズ", "saizu", "size", null, null],
+  ["shopping", "いろ", "iro", "colour", "色", null],
+  ["shopping", "あか", "aka", "red", "赤", null],
+  ["shopping", "あお", "ao", "blue", "青", null],
+  ["shopping", "しろ", "shiro", "white", "白", null],
+  ["shopping", "くろ", "kuro", "black", "黒", null],
+
+  ["restaurant", "あさごはん", "asagohan", "breakfast", "朝ご飯", null],
+  ["restaurant", "ひるごはん", "hirugohan", "lunch", "昼ご飯", null],
+  ["restaurant", "ばんごはん", "bangohan", "dinner", "晩ご飯", null],
+  ["restaurant", "おにぎり", "onigiri", "rice ball", "お握り", null],
+  ["restaurant", "おかわり", "okawari", "second helping", "お代わり", "Said when asking for more rice or tea."],
+
+  ["directions", "ちかく", "chikaku", "nearby", "近く", null],
+  ["directions", "うえ", "ue", "up / above", "上", null],
+  ["directions", "した", "shita", "down / below", "下", null],
+  ["directions", "なか", "naka", "inside", "中", null],
+  ["directions", "そと", "soto", "outside", "外", null],
+
+  ["travel", "しゃしん", "shashin", "photograph", "写真", null],
+  ["travel", "かんこう", "kankou", "sightseeing", "観光", null],
+
+  ["signs", "おしらせ", "oshirase", "notice", "お知らせ", null],
+  ["signs", "でんき", "denki", "electricity", "電気", null],
+
+  ["emergency", "ぐあい", "guai", "condition (health)", "具合", null],
+  ["emergency", "しんぱい", "shinpai", "worry", "心配", null],
+  ["emergency", "ねむい", "nemui", "sleepy", "眠い", null],
+
+  ["daily", "なつ", "natsu", "summer", "夏", null],
+  ["daily", "ふゆ", "fuyu", "winter", "冬", null],
+  ["daily", "はる", "haru", "spring", "春", null],
+  ["daily", "あき", "aki", "autumn", "秋", null],
+  ["daily", "げつようび", "getsuyoubi", "Monday", "月曜日", null],
+  ["daily", "かようび", "kayoubi", "Tuesday", "火曜日", null],
+  ["daily", "すいようび", "suiyoubi", "Wednesday", "水曜日", null],
+  ["daily", "もくようび", "mokuyoubi", "Thursday", "木曜日", null],
+  ["daily", "きんようび", "kinyoubi", "Friday", "金曜日", null],
+  ["daily", "どようび", "doyoubi", "Saturday", "土曜日", null],
+  ["daily", "にちようび", "nichiyoubi", "Sunday", "日曜日", null],
+  ["daily", "こんばん", "konban", "this evening", "今晩", null],
+  ["daily", "あとで", "ato de", "later", "後で", null],
+  ["daily", "べんきょう", "benkyou", "study", "勉強", null],
+  ["daily", "いそがしい", "isogashii", "busy", "忙しい", null],
+  ["daily", "ひま", "hima", "free (time)", "暇", null],
+
+  ["numbers", "おく", "oku", "hundred million", "億", null],
+  ["numbers", "いちばん", "ichiban", "number one / most", "一番", null],
 ];
 
 // Readings accepted as alternatives when typing kana.
