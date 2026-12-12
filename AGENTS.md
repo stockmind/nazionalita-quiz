@@ -134,6 +134,19 @@ Se cambi il feedback, mantieni la coppia e la nota: sono il requisito didattico 
 - se il dispositivo non ha voci inglesi il pulsante può restare silenzioso; non aggiungere audio finto o servizi esterni;
 - non pronunciare mai un prompt italiano con voce inglese.
 
+## Nihongo Quest (`nihongo/`)
+
+Seconda app statica nello stesso repo, servita su `/nihongo/` (stesso deploy Netlify, nessuna build). Interfaccia e glosse in inglese; pubblico: chi deve sopravvivere alla vita quotidiana in Giappone e leggere testi semplici.
+
+- **Kana**: `js/kana.js` è la fonte unica (hiragana); il katakana si deriva con `+0x60`. 46 base + 25 dakuten/handakuten + 33 yōon per script = 208 glifi. Non aggiungere righe di katakana a mano.
+- **Parole**: `js/vocab.js`, tuple `[domain, kana, romaji, English, kanji, tip]`. `kana` è sempre la lettura, `kanji` solo la forma scritta; le glosse devono essere uniche per dominio (sono le opzioni del quiz a scelta multipla). 9 domini: greetings, shopping, restaurant, directions, travel, signs, emergency, daily, numbers.
+- **Kanji**: non esiste un elenco separato, si imparano dentro le parole (`vocab_reading` compare solo se `kanji` è presente). È una scelta didattica, non una scorciatoia da correggere.
+- **Esercizi** (`js/engine.js`): kana→romaji, romaji→kana, ascolto→kana (solo con voce `ja`), significato (scelta multipla), kanji→lettura, inglese→kana. Risposte romaji in Hepburn o kunrei; risposte kana in qualsiasi script.
+- **Ripasso**: scatole 0-5 con scadenze 0/1/2/4/7/15 giorni, chiave `localStorage` `nihongo-quest:v1`, separata da quella dell'app principale.
+- **Scrittura**: canvas con guida del glifo, verifica per copertura/precisione su griglia 32×32. Niente ordine dei tratti: servono i path SVG (KanjiVG). Il commento `ponytail:` in `app.js` segnala il limite.
+- **Test**: `tests/unit/nihongo.test.js` (dati, normalizzazione, sessione, store) e `tests/e2e/nihongo.spec.js` (sessione completa, persistenza, writing pad). `npm test` li esegue insieme agli altri.
+- Piano del corso, numeri e prossimi passi: `nihongo/README.md`. Non gonfiare il deck con parole senza fonte (JMdict/Jisho, liste N5); meglio poche voci corrette.
+
 ## Logica di gioco
 
 - **XP**: 10 per risposta corretta + bonus streak fino a +5; +20 se la lezione è perfetta; +10 a lezione conclusa. `lessonXp()` è la fonte di verità.

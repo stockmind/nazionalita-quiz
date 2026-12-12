@@ -17,6 +17,7 @@ Sito live: **https://quixin.netlify.app** · repository: **https://github.com/st
 - Toccando l'etichetta della modalità durante il quiz si apre l'elenco completo dei paesi e delle aree possibili per quella partita.
 - Test unitari (Node) ed end-to-end (Playwright, desktop + mobile).
 - Deploy immediato su Netlify (nessuna build).
+- **Nihongo Quest**, nella cartella `nihongo/` e su `/nihongo/`: trainer di giapponese con 208 kana (hiragana + katakana, compresi dakuten e yōon), 115 parole quotidiane in 9 contesti (negozi, ristorante, indicazioni, viaggi, cartelli, emergenze, vita quotidiana, numeri), esercizi di lettura, scrittura in kana, ascolto, significato e un blocco di scrittura a mano con canvas. Interfaccia in inglese. Dettagli e piano del corso in `nihongo/README.md`.
 
 ## Avvio locale
 
@@ -25,6 +26,7 @@ Serve Python 3 (o qualsiasi server statico) e Node 20+ per i test.
 ```bash
 npm install          # solo per i test e2e
 npm run serve        # http://127.0.0.1:4173
+                     # giapponese: http://127.0.0.1:4173/nihongo/
 ```
 
 Aprire `index.html` con doppio clic non funziona: i moduli ES richiedono un server HTTP.
