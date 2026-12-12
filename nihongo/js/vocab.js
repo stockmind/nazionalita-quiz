@@ -226,6 +226,61 @@ const RAW = [
 
   ["numbers", "ひゃく", "hyaku", "hundred", "百", null],
   ["numbers", "せん", "sen", "thousand", "千", null],
+
+  // --- third wave: core adjectives, places, tableware, health, time words.
+  ["greetings", "おめでとう", "omedetou", "congratulations", null, null],
+  ["greetings", "がんばって", "ganbatte", "do your best", null, null],
+  ["greetings", "どうぞ", "douzo", "please, go ahead", null, "Said when offering a seat, a door or a plate."],
+  ["greetings", "どうも", "doumo", "thanks / hi", null, "Short and casual; どうもありがとう is the full thanks."],
+
+  ["shopping", "かご", "kago", "basket", "籠", null],
+  ["shopping", "レジ", "reji", "checkout (till)", null, null],
+  ["shopping", "ポイント", "pointo", "loyalty points", null, "Shops ask ポイントカードはありますか at the till."],
+  ["shopping", "わりびき", "waribiki", "discount", "割引", null],
+  ["shopping", "しょうひぜい", "shouhizei", "consumption tax", "消費税", null],
+
+  ["restaurant", "おさら", "osara", "plate", "お皿", null],
+  ["restaurant", "コップ", "koppu", "glass (for drinking)", null, null],
+  ["restaurant", "フォーク", "fooku", "fork", null, null],
+  ["restaurant", "ナイフ", "naifu", "knife", null, null],
+  ["restaurant", "スプーン", "supuun", "spoon", null, null],
+  ["restaurant", "デザート", "dezaato", "dessert", null, null],
+
+  ["directions", "こうさてん", "kousaten", "intersection", "交差点", null],
+  ["directions", "はし", "hashi", "bridge", "橋", "Same sound as chopsticks (箸); context decides."],
+  ["directions", "きたぐち", "kitaguchi", "north exit", "北口", null],
+  ["directions", "みなみぐち", "minamiguchi", "south exit", "南口", null],
+
+  ["travel", "きゅうこう", "kyuukou", "express train", "急行", null],
+  ["travel", "しゅっぱつ", "shuppatsu", "departure", "出発", null],
+  ["travel", "とうちゃく", "touchaku", "arrival", "到着", null],
+
+  ["signs", "ちゅうしゃきんし", "chuusha kinshi", "no parking", "駐車禁止", null],
+  ["signs", "つうこうどめ", "tsuukou dome", "road closed", "通行止め", null],
+  ["signs", "ゆうせん", "yuusen", "priority / right of way", "優先", null],
+  ["signs", "そとがわ", "sotogawa", "outside", "外側", null],
+  ["signs", "うちがわ", "uchigawa", "inside", "内側", null],
+
+  ["emergency", "ずつう", "zutsuu", "headache", "頭痛", null],
+  ["emergency", "おなか", "onaka", "stomach", "お腹", null],
+  ["emergency", "あたま", "atama", "head", "頭", null],
+  ["emergency", "からだ", "karada", "body", "体", null],
+  ["emergency", "めまい", "memai", "dizziness", "目眩", null],
+
+  ["daily", "すこし", "sukoshi", "a little", "少し", null],
+  ["daily", "たくさん", "takusan", "a lot", "沢山", null],
+  ["daily", "いつも", "itsumo", "always", null, null],
+  ["daily", "ときどき", "tokidoki", "sometimes", null, null],
+  ["daily", "また", "mata", "again", "又", null],
+  ["daily", "すぐに", "sugu ni", "immediately", "直ぐに", null],
+  ["daily", "ゆっくり", "yukkuri", "slowly", null, null],
+  ["daily", "あつい", "atsui", "hot (weather)", "暑い", "For objects, hot is 熱い (atsui), same sound."],
+  ["daily", "さむい", "samui", "cold (weather)", "寒い", null],
+  ["daily", "あめ", "ame", "rain", "雨", null],
+  ["daily", "ゆき", "yuki", "snow", "雪", null],
+
+  ["numbers", "まん", "man", "ten thousand", "万", null],
+  ["numbers", "ゼロ", "zero", "zero", null, null],
 ];
 
 // Readings accepted as alternatives when typing kana.

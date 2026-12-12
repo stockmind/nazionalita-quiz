@@ -4,6 +4,7 @@ import { test, expect } from "@playwright/test";
 import { KANA } from "../../nihongo/js/kana.js";
 import { VOCAB } from "../../nihongo/js/vocab.js";
 import { PHRASES } from "../../nihongo/js/phrases.js";
+import { VERBS } from "../../nihongo/js/verbs.js";
 
 const ITEMS = new Map([...KANA, ...VOCAB].map((item) => [item.id, item]));
 
@@ -23,6 +24,8 @@ test("home lists kana and everyday decks", async ({ page }) => {
   await expect(page.locator('.mode[data-start="katakana"]')).toBeVisible();
   await expect(page.locator('.mode[data-start="shopping"]')).toBeVisible();
   await expect(page.locator('.mode[data-start="numbers"]')).toBeVisible();
+  await expect(page.locator('.mode[data-start="phrases"]')).toBeVisible();
+  await expect(page.locator('.mode[data-start="verbs"]')).toBeVisible();
 });
 
 test("a full numbers session ends with a result and saved progress", async ({ page }) => {
@@ -117,4 +120,24 @@ test("typing romaji turns into kana, and the kana pad can insert", async ({ page
     await page.getByTestId("next").click();
   }
   expect(converted).toBe(true);
+});
+
+test("verb drill asks for the right form and shows the whole table", async ({ page }) => {
+  await page.goto("/nihongo/");
+  await page.locator('.mode[data-start="verbs"]').click();
+
+  const forms = { verb_masu: "masu", verb_neg: "neg", verb_te: "te", verb_ta: "ta" };
+  const prompt = (await page.getByTestId("prompt").textContent()).trim();
+  const verb = VERBS.find((v) => v.dict === prompt);
+  expect(verb, `prompt is a dictionary form: ${prompt}`).toBeTruthy();
+
+  const exercise = await page.getByTestId("prompt-card").getAttribute("data-exercise");
+  expect(forms[exercise]).toBeTruthy();
+
+  await page.getByTestId("answer").fill(verb[forms[exercise]]);
+  await page.getByTestId("check").click();
+  await expect(page.getByTestId("feedback")).toContainText("Right answer");
+  await expect(page.getByTestId("explain")).toContainText(verb.masu);
+  await expect(page.getByTestId("explain")).toContainText(verb.neg);
+  await expect(page.getByTestId("explain")).toContainText(verb.te);
 });

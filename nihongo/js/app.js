@@ -2,6 +2,7 @@
 import { HIRAGANA, KATAKANA } from "./kana.js";
 import { VOCAB, DOMAINS } from "./vocab.js";
 import { PHRASES } from "./phrases.js";
+import { VERB_GROUP_RULE } from "./verbs.js";
 import {
   buildSession,
   checkQuestion,
@@ -16,7 +17,7 @@ import {
 } from "./engine.js";
 import { createStore, ACHIEVEMENTS, masteredIds } from "./store.js";
 
-const APP_VERSION = "0.2.0";
+const APP_VERSION = "0.3.0";
 const store = createStore();
 let soundOn = store.getState().settings.sound;
 let session = null;
@@ -55,6 +56,7 @@ const DECKS = [
     desc: DOMAIN_DESC[domain.id],
   })),
   { id: "phrases", icon: "💬", title: "Sentences", desc: "Put the chunks in order" },
+  { id: "verbs", icon: "🔧", title: "Verbs", desc: "ます, て, た, ません" },
   { id: "vocab", icon: "📚", title: "All words", desc: "Every word in the deck" },
 ];
 
@@ -281,7 +283,7 @@ function renderHome() {
       ${WORD_DECKS.map((deck) => deckCard(deck, deckProgress(deckItems(deck.id)))).join("")}
     </div>
 
-    <h2 class="section-title">Sentences</h2>
+    <h2 class="section-title">Sentences &amp; forms</h2>
     <div class="mode-grid">
       ${EXTRA_DECKS.map((deck) => deckCard(deck, deckProgress(deckItems(deck.id)))).join("")}
     </div>
@@ -535,6 +537,10 @@ function renderFeedback(q, outcome, xp) {
     ? `<span><em>${escapeHtml(item.script)}</em> <b class="jp">${escapeHtml(item.glyph)}</b> ${speakButton(item.glyph)}</span>
        <span><em>Sound</em> <b>${escapeHtml(item.romaji)}</b></span>
        <span><em>Row</em> <b class="jp">${escapeHtml(item.row)}</b></span>`
+    : q.itemKind === "verb"
+      ? `<span><em>Dictionary</em> <b class="jp">${escapeHtml(item.dict)}</b> ${speakButton(item.dict)} <b>${escapeHtml(item.en)}</b></span>
+         <span><em>Forms</em> <b class="jp">${escapeHtml(item.masu)}</b> / <b class="jp">${escapeHtml(item.te)}</b> / <b class="jp">${escapeHtml(item.ta)}</b> (ます / て / た)</span>
+         <span><em>Negative</em> <b class="jp">${escapeHtml(item.neg)}</b></span>`
     : q.itemKind === "phrase"
       ? `<span><em>Sentence</em> <b class="jp">${escapeHtml(item.kana)}</b> ${speakButton(item.kana)}</span>
          <span><em>Romaji</em> <b>${escapeHtml(item.romaji)}</b></span>
@@ -562,7 +568,9 @@ function renderFeedback(q, outcome, xp) {
       <div class="feedback-pair" data-testid="explain">${pair}</div>
       <p class="feedback-pair-note">${isKana
         ? "Kana are sounds, not letters: read one cell at a time, left to right."
-        : "Read the kana first, then the meaning. The kanji is a picture of the word, not a separate quiz."}</p>
+        : q.itemKind === "verb"
+          ? VERB_GROUP_RULE[item.group]
+          : "Read the kana first, then the meaning. The kanji is a picture of the word, not a separate quiz."}</p>
       ${item.tip ? `<p class="feedback-tip"><b>💡</b> ${escapeHtml(item.tip)}</p>` : ""}
       <button class="btn ${outcome.ok ? "btn-primary" : "btn-blue"}" type="button" data-action="next" data-testid="next">
         ${session.hearts <= 0 || session.index + 1 >= session.questions.length ? "See the result" : "Continue"}
@@ -642,7 +650,7 @@ function renderResult(data) {
         <ul class="mistakes" data-testid="mistakes">
           ${data.mistakes.map((m) => `<li>
             <b class="jp">${escapeHtml(m.item.glyph ?? m.item.written)}</b>
-            → <span class="right jp">${escapeHtml(m.item.romaji ?? m.item.kana)}</span>
+            → <span class="right jp">${escapeHtml(m.item.masu ?? m.item.romaji ?? m.item.kana)}</span>
             ${m.item.en ? ` <span class="was">${escapeHtml(m.item.en)}</span>` : ""}
           </li>`).join("")}
         </ul>` : `<p style="margin-top:16px;font-weight:800;color:var(--green-dark)">Nothing wrong. Lovely. 🌟</p>`}

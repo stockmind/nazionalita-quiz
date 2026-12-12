@@ -3,6 +3,7 @@
 import { KANA, HIRAGANA, KATAKANA } from "./kana.js";
 import { VOCAB } from "./vocab.js";
 import { PHRASES } from "./phrases.js";
+import { VERBS } from "./verbs.js";
 
 export const LESSON_SIZE = 10;
 export const MAX_HEARTS = 3;
@@ -137,6 +138,11 @@ function kanaQuestions(item, { rng, withAudio }) {
   return kinds[Math.floor(rng() * kinds.length)];
 }
 
+function verbQuestions({ rng }) {
+  const kinds = ["verb_te", "verb_te", "verb_ta", "verb_masu", "verb_neg"];
+  return kinds[Math.floor(rng() * kinds.length)];
+}
+
 function vocabQuestions(item, { rng }) {
   const kinds = ["vocab_meaning", "vocab_meaning", "vocab_recall"];
   if (item.kanji) kinds.push("vocab_reading", "vocab_reading");
@@ -213,6 +219,33 @@ export function makeQuestion(item, exerciseId, { rng = Math.random } = {}) {
       answers: item.accepted,
       hint: `Starts with “${letters[0]}” · ${letters.length} letters`,
       speak: item.glyph,
+    };
+  }
+
+  if (item.kind === "verb") {
+    const forms = {
+      verb_masu: { label: "Type the polite form (ます)", answer: item.masu },
+      verb_neg: { label: "Type the polite negative (ません)", answer: item.neg },
+      verb_te: { label: "Type the て-form", answer: item.te },
+      verb_ta: { label: "Type the た-form (past)", answer: item.ta },
+    };
+    const form = forms[exerciseId] ?? forms.verb_te;
+    return {
+      itemId: item.id,
+      itemKind: "verb",
+      exerciseId: Object.keys(forms).find((key) => forms[key] === form),
+      item,
+      instruction: form.label,
+      prompt: item.dict,
+      promptLabel: "Dictionary form",
+      sub: item.en,
+      answerType: "kana",
+      answerKind: "text",
+      answers: [form.answer],
+      hint: item.group === "ichidan"
+        ? "Ichidan: drop る, then add the ending."
+        : item.group === "irregular" ? "Irregular verb: the て/た forms are special." : "Godan: the ending changes with the sound.",
+      speak: form.answer,
     };
   }
 
@@ -349,20 +382,23 @@ export function buildSession({
       ? kanaQuestions(item, { rng, withAudio })
       : item.kind === "phrase"
         ? "phrase_order"
-        : vocabQuestions(item, { rng });
+        : item.kind === "verb"
+          ? verbQuestions({ rng })
+          : vocabQuestions(item, { rng });
     questions.push(makeQuestion(item, exerciseId, { rng }));
   }
   return questions;
 }
 
 /** Deck by id: hiragana | katakana | kana | a vocab domain | vocab | phrases | all. */
-export function deckItems(deck, vocab = VOCAB, kana = KANA, phrases = PHRASES) {
+export function deckItems(deck, vocab = VOCAB, kana = KANA, phrases = PHRASES, verbs = VERBS) {
   if (deck === "hiragana") return kana.filter((k) => k.script === "hiragana");
   if (deck === "katakana") return kana.filter((k) => k.script === "katakana");
   if (deck === "kana") return kana;
   if (deck === "vocab") return vocab;
   if (deck === "phrases") return phrases;
-  if (deck === "all") return [...kana, ...vocab, ...phrases];
+  if (deck === "verbs") return verbs;
+  if (deck === "all") return [...kana, ...vocab, ...phrases, ...verbs];
   return vocab.filter((v) => v.domain === deck);
 }
 

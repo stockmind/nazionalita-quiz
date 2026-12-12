@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import { HIRAGANA, KATAKANA, KANA, KANA_BY_ID } from "../../nihongo/js/kana.js";
 import { VOCAB, DOMAINS } from "../../nihongo/js/vocab.js";
 import { PHRASES } from "../../nihongo/js/phrases.js";
+import { VERBS } from "../../nihongo/js/verbs.js";
 import {
   buildSession,
   checkQuestion,
@@ -120,6 +121,42 @@ test("phrase questions: the right order passes, the wrong one does not", () => {
   assert.equal(checkQuestion(question, "").ok, false);
 });
 
+test("verbs: forms are complete, kana-only and well formed", () => {
+  assert.ok(VERBS.length >= 25);
+  assert.equal(new Set(VERBS.map((v) => v.id)).size, VERBS.length);
+  assert.equal(new Set(VERBS.map((v) => v.dict)).size, VERBS.length);
+  for (const verb of VERBS) {
+    assert.ok(["godan", "ichidan", "irregular"].includes(verb.group), verb.id);
+    assert.match(verb.masu, /ます$/, `${verb.dict} masu`);
+    assert.match(verb.neg, /ません$/, `${verb.dict} neg`);
+    for (const form of [verb.dict, verb.masu, verb.neg, verb.te, verb.ta]) {
+      assert.match(form, /^[\u3041-\u3096\u30a1-\u30fa\u30fc]+$/, `${verb.dict}: ${form}`);
+    }
+  }
+  const byId = Object.fromEntries(VERBS.map((v) => [v.id, v]));
+  assert.equal(byId["verb-1"].te, "たべて"); // ichidan
+  assert.equal(byId["verb-3"].te, "いって"); // irregular
+  assert.equal(byId["verb-11"].te, "かって"); // godan う
+  assert.equal(byId["verb-12"].te, "まって"); // godan つ
+});
+
+test("verb questions ask for one form and accept it", () => {
+  const verb = VERBS.find((v) => v.dict === "たべる");
+  const cases = {
+    verb_te: "たべて",
+    verb_ta: "たべた",
+    verb_masu: "たべます",
+    verb_neg: "たべません",
+  };
+  for (const [exercise, answer] of Object.entries(cases)) {
+    const question = makeQuestion(verb, exercise, { rng: seeded(13) });
+    assert.equal(question.answerType, "kana");
+    assert.equal(question.prompt, "たべる");
+    assert.equal(checkQuestion(question, answer).ok, true, exercise);
+    assert.equal(checkQuestion(question, "たべた").ok, answer === "たべた", exercise);
+  }
+});
+
 test("dueItems: only seen items whose review date has passed", () => {
   const items = deckItems("phrases").slice(0, 3);
   const now = 1_000_000;
@@ -138,7 +175,8 @@ test("deckItems resolves scripts, domains and the full deck", () => {
   assert.equal(deckItems("kana").length, 208);
   assert.equal(deckItems("vocab").length, VOCAB.length);
   assert.equal(deckItems("phrases").length, PHRASES.length);
-  assert.equal(deckItems("all").length, VOCAB.length + 208 + PHRASES.length);
+  assert.equal(deckItems("verbs").length, VERBS.length);
+  assert.equal(deckItems("all").length, VOCAB.length + 208 + PHRASES.length + VERBS.length);
   for (const domain of DOMAINS) {
     assert.ok(deckItems(domain.id).length > 0);
     assert.ok(deckItems(domain.id).every((v) => v.domain === domain.id));
