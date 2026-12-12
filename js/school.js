@@ -64,7 +64,7 @@ export const SCHOOL_WORDS = [
   // Disegno e geometria
   { id: "squadra", it: "Squadra", en: "Square" },
   { id: "compasso", it: "Compasso", en: "Compass" },
-  { id: "tempera", it: "Tempera", en: "Tempera" },
+  { id: "tempera", it: "Tempere", en: "Tempera" },
   { id: "acquerelli", it: "Acquerelli", en: "Watercolor", enAlt: ["Watercolour"] },
   { id: "matite-colorate", it: "Matite colorate", en: "Colored pencil", enAlt: ["Coloured pencil"] },
   { id: "pastelli", it: "Pastelli", en: "Crayons" },

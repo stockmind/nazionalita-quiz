@@ -1,7 +1,7 @@
 // Progressi locali (localStorage). Nessun server, nessun account.
-import { COUNTRIES, COUNTRY_BY_ID, CONTINENTS, STUDY_LIST_COUNTRIES } from "./data.js?v=1.2.0";
-import { SCHOOL_BY_ID } from "./school.js?v=1.2.0";
-import { LESSON_SIZE, levelInfo, lessonXp } from "./engine.js?v=1.2.0";
+import { COUNTRIES, COUNTRY_BY_ID, CONTINENTS, STUDY_LIST_COUNTRIES } from "./data.js?v=1.2.1";
+import { SCHOOL_BY_ID } from "./school.js?v=1.2.1";
+import { LESSON_SIZE, levelInfo, lessonXp } from "./engine.js?v=1.2.1";
 
 const ITEM_BY_ID = { ...COUNTRY_BY_ID, ...SCHOOL_BY_ID };
 
