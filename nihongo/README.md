@@ -16,9 +16,9 @@ ordered so nothing is learned before it can be used.
 | Stage | Content | Size | Result |
 | --- | --- | --- | --- |
 | 0. Kana | 46 base hiragana + 25 voiced + 33 yōon, mirrored in katakana | **208 glyphs** | Read any kana word, including menus and shop signs |
-| 1. Core words | N5 everyday vocabulary, grouped by situation | **~800** (115 shipped) | Order food, shop, ask directions, read signs |
-| 2. Kanji | N5 kanji taught inside words, never as isolated shapes | **80** (in context now) | Recognise the kanji of words you already know |
-| 3. Phrases | Survival sentence patterns and set phrases | **~120** | Handle a shop, a restaurant, a station, a hotel |
+| 1. Core words | N5 everyday vocabulary, grouped by situation | **~800** (192 shipped) | Order food, shop, ask directions, read signs |
+| 2. Kanji | N5 kanji taught inside words, never as isolated shapes | **80** (192 already appear in words) | Recognise the kanji of words you already know |
+| 3. Phrases | Survival sentence patterns, built chunk by chunk | **~120** (16 shipped) | Handle a shop, a restaurant, a station, a hotel |
 | 4. N4 | 300 kanji, ~1,500 words, basic grammar | | Simple articles, instructions, forms |
 | 5. N3 | 650 kanji, ~3,700 words | | **Basic novels and manga with a dictionary** |
 
@@ -28,9 +28,9 @@ Two honest notes:
   and is *not* required to read a light novel: roughly 650 kanji and 3,700 words
   cover the great majority of running text in that genre. Everything below N3 is
   survival and reading announcements, not literature.
-- **This deck is month one, not fluency.** 208 kana + 115 words is the first
-  rung. The data file is built to grow to 800 words and 80 kanji without touching
-  the engine.
+- **This deck is month one, not fluency.** 208 kana + 192 words + 16 sentences is
+  the first rung. The data file is built to grow to 800 words and 80 kanji without
+  touching the engine.
 
 ### Order inside the course
 
@@ -59,7 +59,8 @@ Chosen for retrieval practice on a phone, each with immediate correction:
 | What does it mean? | written word (kanji + kana) | 4 English glosses |
 | Type the reading | kanji | kana, typed |
 | Say it in Japanese | English | kana, typed |
-| Writing pad | guide glyph on canvas | trace with a finger, scored by coverage |
+| Build the sentence | English + scrambled chunks | tap the chunks in order |
+| Writing pad | real stroke guides on canvas | trace with a finger, scored by coverage |
 
 Answer rules:
 
@@ -70,13 +71,25 @@ Answer rules:
 - multiple-choice options always come from the same domain, so the wrong answers
   are plausible rather than absurd.
 
-The writing pad is deliberately a *shape* check (glyph coverage and precision on
-a 32×32 grid), not a stroke-order check. Stroke order needs real outline data
-(KanjiVG or a per-kana SVG); see "Next steps".
+The writing pad draws **real stroke paths** from KanjiVG (all 208 kana and every
+kanji in the deck, 402 glyphs, `data/kanji-strokes.json`). "Show order" replays
+them one at a time; scoring is still shape coverage and precision on a 32×32
+grid, so a wobbly hand passes and a wrong shape does not.
+
+Typing does not need a Japanese keyboard:
+
+- **romaji → kana**: whatever latin tail you type is converted live (`ka` → か,
+  `kya` → きゃ, `kakkou` → かっこう, `konnichiha` → こんにちは). A trailing `n`
+  becomes ん when you leave the field or check.
+- **on-screen kana pad**: hiragana, dakuten and small kana, with backspace, for
+  phones without an IME. Katakana answers accept hiragana input, so one pad is
+  enough.
 
 ## Session and spacing
 
 - 10 items per session, unique, 3 hearts, about 3 minutes.
+- **Due for review**: when items reach their review date, the home screen offers a
+  mixed session with only those (kana, words and sentences together).
 - Item selection weight: never seen 6, answered wrong 4, due 2.5, mastered 1.
 - Mastery boxes 0–5, intervals 0, 1, 2, 4, 7, 15 days. Correct +1 box, wrong −1
   and due immediately. Box ≥ 4 counts as mastered in the progress bars.
@@ -102,6 +115,9 @@ a 32×32 grid), not a stroke-order check. Stroke order needs real outline data
 | `css/nihongo.css` | Only what the shared `../css/styles.css` does not provide |
 | `js/kana.js` | Kana source of truth: hiragana rows; katakana derived by `+0x60` |
 | `js/vocab.js` | Word deck: `[domain, kana, romaji, English, kanji, tip]` |
+| `js/phrases.js` | Sentence deck: chunks whose join is the sentence |
+| `data/kanji-strokes.json` | KanjiVG stroke paths, licensed CC BY-SA 3.0 |
+| `tools/build-kanji-strokes.mjs` | Rebuilds that JSON from KanjiVG |
 | `js/engine.js` | Pure: normalisation, question generation, weighted selection, XP |
 | `js/store.js` | `localStorage` `nihongo-quest:v1`, boxes, badges, streak |
 | `js/app.js` | Screens, events, speech, canvas tracing |
@@ -128,15 +144,24 @@ open `http://127.0.0.1:4173/nihongo/`.
 
 ## Limits and next steps
 
-- Deck is 115 words / 9 domains. Target for stage 1 is ~800.
-- No grammar or sentence-building exercises yet; phrases are learned whole.
-- No kanji-only deck and no radical or stroke-order practice.
+- Deck is 192 words / 9 domains and 16 sentences. Target for stage 1 is ~800.
+- No grammar explanations beyond the one-line note on each sentence; no
+  conjugation drills.
 - Listening needs a Japanese system voice; there is a fallback (the exercise is
   not generated) but no recorded audio.
+- Kanji are still taught through words: there is no kanji-only deck, no radicals
+  and no reading-theory drill (on'yomi vs kun'yomi).
 - Only Chromium is tested (desktop + Pixel 5 emulation).
-- Next, in value order: fill N5 to 800 words; add a "phrase builder" exercise;
-  KanjiVG stroke paths for the writing pad; a daily review queue that only shows
-  due items; N4 deck plus a simple graded reader made of known words.
+- Next, in value order: fill N5 to 800 words and ~120 sentences; conjugation
+  drill (ます/て/た) reusing the sentence builder; N4 deck plus a graded reader
+  that only uses mastered items; kanji readings deck built from the words.
+
+## Third-party data
+
+Stroke paths: [KanjiVG](https://kanjivg.tagaini.net/) by Ulrich Apel, Creative
+Commons Attribution-ShareAlike 3.0. Licence text in
+`data/KanjiVG-COPYING.txt`. Regenerate with
+`node nihongo/tools/build-kanji-strokes.mjs` (network needed at build time only).
 
 ## Data honesty
 
