@@ -402,6 +402,15 @@ export function deckItems(deck, vocab = VOCAB, kana = KANA, phrases = PHRASES, v
   return vocab.filter((v) => v.domain === deck);
 }
 
+/** Deck words that appear in a passage, matched on the kana text. */
+export function passageWords(passage, vocab = VOCAB) {
+  const text = normalizeKana(passage.sentences.map((sentence) => sentence.kana).join(""));
+  return vocab.filter((item) => {
+    const kana = normalizeKana(item.kana);
+    return kana.length >= 2 && text.includes(kana);
+  });
+}
+
 /** Items seen before whose review date has passed. */
 export function dueItems(items, mastery = {}, now = Date.now()) {
   return items.filter((item) => {

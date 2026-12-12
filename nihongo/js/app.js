@@ -10,6 +10,7 @@ import {
   convertLiveRomaji,
   deckItems,
   dueItems,
+  passageWords,
   finalizeKana,
   levelInfo,
   LESSON_SIZE,
@@ -18,7 +19,7 @@ import {
 } from "./engine.js";
 import { createStore, ACHIEVEMENTS, masteredIds } from "./store.js";
 
-const APP_VERSION = "0.4.1";
+const APP_VERSION = "0.5.0";
 const store = createStore();
 let soundOn = store.getState().settings.sound;
 let session = null;
@@ -934,6 +935,8 @@ function renderReader(index = readerIndex) {
   const state = store.getState();
   readerIndex = Math.max(0, Math.min(index, PASSAGES.length - 1));
   const passage = PASSAGES[readerIndex];
+  const words = passageWords(passage);
+  const known = words.filter((item) => (state.mastery[item.id]?.box ?? 0) >= 4).length;
   screens.reader.innerHTML = `
     <div class="reader-wrap">
       <div class="segmented reader-tabs" role="group" aria-label="Passages">
@@ -944,6 +947,10 @@ function renderReader(index = readerIndex) {
           <h2>${escapeHtml(passage.title)}</h2>
           <span>${escapeHtml(passage.level)}</span>
         </div>
+        <p class="reader-meter" data-testid="reader-meter">
+          You know <b>${known}</b> of <b>${words.length}</b> words here.
+          ${known === words.length && words.length ? "This passage is fully within your deck." : "Tap a line for the meaning of the rest."}
+        </p>
         <ul class="reader-lines">
           ${passage.sentences.map((sentence, i) => `
             <li>
@@ -1048,6 +1055,7 @@ function renderStats() {
           <div class="stat"><b>${state.streak.count}</b><span>day streak</span></div>
           <div class="stat"><b>${accuracy}%</b><span>accuracy</span></div>
           <div class="stat"><b>${masteredIds(state).length}</b><span>mastered</span></div>
+          <div class="stat"><b>${Object.keys(state.reader).length}/${PASSAGES.length}</b><span>passages read</span></div>
         </div>
       </section>
 

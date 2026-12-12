@@ -12,6 +12,7 @@ import {
   checkQuestion,
   deckItems,
   dueItems,
+  passageWords,
   makeQuestion,
   normalizeKana,
   toHiragana,
@@ -291,6 +292,17 @@ test("stroke data covers every kana and every kanji in the deck", () => {
     assert.equal(entry.viewBox, 109, glyph);
     for (const path of entry.paths) assert.match(path, /^[Mm]/, `${glyph} path does not start with a move`);
   }
+});
+
+test("reader: each passage maps back to real deck words", () => {
+  const ids = new Set(VOCAB.map((item) => item.id));
+  for (const passage of PASSAGES) {
+    const words = passageWords(passage);
+    assert.ok(words.length >= 4, `${passage.id} matched only ${words.length} words`);
+    for (const word of words) assert.ok(ids.has(word.id));
+  }
+  const station = passageWords(PASSAGES.find((p) => p.id === "reader-2")).map((w) => w.kana);
+  assert.ok(station.includes("えき"), "station passage should match えき");
 });
 
 test("reader: passages only use kanji that the word deck teaches", () => {

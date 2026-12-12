@@ -146,6 +146,7 @@ test("reader: a passage opens, meaning toggles and progress is saved", async ({ 
   await page.goto("/nihongo/");
   await page.getByRole("button", { name: /Read a passage/ }).click();
   await expect(page.getByTestId("reader-jp").first()).toBeVisible();
+  await expect(page.getByTestId("reader-meter")).toContainText("You know");
 
   await page.locator('[data-line="0"]').click();
   await expect(page.locator(".reader-en").first()).toBeVisible();
