@@ -18,7 +18,7 @@ import {
 } from "./engine.js";
 import { createStore, ACHIEVEMENTS, masteredIds } from "./store.js";
 
-const APP_VERSION = "0.4.0";
+const APP_VERSION = "0.4.1";
 const store = createStore();
 let soundOn = store.getState().settings.sound;
 let session = null;
