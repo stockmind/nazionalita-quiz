@@ -19,7 +19,7 @@ import {
 } from "./engine.js";
 import { createStore, ACHIEVEMENTS, masteredIds } from "./store.js";
 
-const APP_VERSION = "0.5.0";
+const APP_VERSION = "0.6.0";
 const store = createStore();
 let soundOn = store.getState().settings.sound;
 let session = null;
@@ -933,14 +933,38 @@ let readerIndex = 0;
 
 function renderReader(index = readerIndex) {
   const state = store.getState();
-  readerIndex = Math.max(0, Math.min(index, PASSAGES.length - 1));
-  const passage = PASSAGES[readerIndex];
-  const words = passageWords(passage);
-  const known = words.filter((item) => (state.mastery[item.id]?.box ?? 0) >= 4).length;
+  const knownOnly = state.settings.readerKnownOnly;
+  const stats = PASSAGES.map((p) => {
+    const words = passageWords(p);
+    const known = words.filter((word) => (state.mastery[word.id]?.box ?? 0) >= 4).length;
+    return { passage: p, words, known, ratio: words.length ? known / words.length : 0 };
+  });
+  const visible = knownOnly ? stats.filter((entry) => entry.ratio >= 0.6) : stats;
+  if (!visible.length) {
+    screens.reader.innerHTML = `
+      <div class="reader-wrap">
+        <section class="card panel">
+          <div class="panel-head"><h2>Reading</h2><span>${PASSAGES.length} passages</span></div>
+          <p class="lead">No passage is readable yet: you need about 60% of its words in box 4 or higher. Keep going with kana and the word decks.</p>
+          <button class="btn btn-primary" type="button" data-action="reader-show-all">Show all passages</button>
+        </section>
+        <button class="btn btn-ghost" type="button" data-nav="home">🏠 Home</button>
+      </div>`;
+    showScreen("reader");
+    return;
+  }
+  const entry = visible.find((candidate) => candidate.passage.id === PASSAGES[index]?.id) ?? visible[0];
+  readerIndex = PASSAGES.indexOf(entry.passage);
+  const passage = entry.passage;
+  const words = entry.words;
+  const known = entry.known;
   screens.reader.innerHTML = `
     <div class="reader-wrap">
+      <button class="btn btn-ghost btn-sm reader-filter" type="button" data-action="toggle-reader-known" aria-pressed="${knownOnly}">
+        ${knownOnly ? "✓ " : ""}Only passages I can mostly read (60%+)
+      </button>
       <div class="segmented reader-tabs" role="group" aria-label="Passages">
-        ${PASSAGES.map((p, i) => `<button type="button" class="${i === readerIndex ? "is-on" : ""}" data-passage="${i}">${escapeHtml(p.title)}${state.reader[p.id] ? " ✓" : ""}</button>`).join("")}
+        ${visible.map(({ passage: p }) => `<button type="button" class="${PASSAGES.indexOf(p) === readerIndex ? "is-on" : ""}" data-passage="${PASSAGES.indexOf(p)}">${escapeHtml(p.title)}${state.reader[p.id] ? " ✓" : ""}</button>`).join("")}
       </div>
       <section class="card panel">
         <div class="panel-head">
@@ -1283,6 +1307,18 @@ document.addEventListener("click", (event) => {
       const itemId = canvas.dataset.itemId;
       if (itemId) store.recordAnswer({ itemId, ok: true });
     }
+    return;
+  }
+
+  if (action === "toggle-reader-known") {
+    store.setReaderKnownOnly(!store.getState().settings.readerKnownOnly);
+    renderReader(0);
+    return;
+  }
+
+  if (action === "reader-show-all") {
+    store.setReaderKnownOnly(false);
+    renderReader(0);
     return;
   }
 

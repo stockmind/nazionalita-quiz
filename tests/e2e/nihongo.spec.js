@@ -178,3 +178,14 @@ test("glossary: search and topic filter narrow the word list", async ({ page }) 
   expect(shopping).toBeGreaterThan(10);
   expect(shopping).toBeLessThan(total);
 });
+
+test("reader can hide passages that are still out of reach", async ({ page }) => {
+  await page.goto("/nihongo/");
+  await page.getByRole("button", { name: /Read a passage/ }).click();
+  await page.getByRole("button", { name: /Only passages I can mostly read/ }).click();
+
+  await expect(page.getByText("No passage is readable yet")).toBeVisible();
+  await page.getByRole("button", { name: /Show all passages/ }).click();
+  await expect(page.getByTestId("reader-jp").first()).toBeVisible();
+  await expect(page.getByRole("button", { name: /Only passages I can mostly read/ })).toHaveAttribute("aria-pressed", "false");
+});

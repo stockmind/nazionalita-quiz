@@ -23,7 +23,7 @@ export function defaultState() {
     mastery: {},
     achievements: {},
     reader: {},
-    settings: { sound: true, lastDeck: "hiragana", kanaInput: true },
+    settings: { sound: true, lastDeck: "hiragana", kanaInput: true, readerKnownOnly: false },
   };
 }
 
@@ -55,6 +55,7 @@ function mergeState(raw) {
   state.xp = Number.isFinite(state.xp) ? state.xp : 0;
   if (typeof state.settings.lastDeck !== "string") state.settings.lastDeck = "hiragana";
   state.settings.kanaInput = state.settings.kanaInput !== false;
+  state.settings.readerKnownOnly = state.settings.readerKnownOnly === true;
   return state;
 }
 
@@ -154,6 +155,11 @@ export function createStore(storage = globalThis.localStorage, now = () => Date.
     save();
   };
 
+  const setReaderKnownOnly = (on) => {
+    state.settings.readerKnownOnly = Boolean(on);
+    save();
+  };
+
   const setKanaInput = (on) => {
     state.settings.kanaInput = Boolean(on);
     save();
@@ -178,6 +184,7 @@ export function createStore(storage = globalThis.localStorage, now = () => Date.
     finishLesson,
     setSound,
     setKanaInput,
+    setReaderKnownOnly,
     markPassageRead,
     setLastDeck,
     reset,
