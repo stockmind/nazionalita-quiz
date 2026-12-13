@@ -10,3 +10,10 @@
     Referrer-Policy = "strict-origin-when-cross-origin"
     Permissions-Policy = "camera=(), microphone=(), geolocation=()"
     Cache-Control = "no-cache, must-revalidate"
+
+# The PWA manifest must not be served as octet-stream or browsers ignore it.
+[[headers]]
+  for = "/*.webmanifest"
+  [headers.values]
+    Content-Type = "application/manifest+json"
+    Cache-Control = "no-cache, must-revalidate"
