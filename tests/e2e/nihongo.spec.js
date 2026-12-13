@@ -147,6 +147,7 @@ test("reader: a passage opens, meaning toggles and progress is saved", async ({ 
   await page.getByRole("button", { name: /Read a passage/ }).click();
   await expect(page.getByTestId("reader-jp").first()).toBeVisible();
   await expect(page.getByTestId("reader-meter")).toContainText("You know");
+  await expect(page.locator(".word-chip").first()).toBeVisible();
 
   await page.locator('[data-line="0"]').click();
   await expect(page.locator(".reader-en").first()).toBeVisible();
@@ -188,4 +189,31 @@ test("reader can hide passages that are still out of reach", async ({ page }) =>
   await page.getByRole("button", { name: /Show all passages/ }).click();
   await expect(page.getByTestId("reader-jp").first()).toBeVisible();
   await expect(page.getByRole("button", { name: /Only passages I can mostly read/ })).toHaveAttribute("aria-pressed", "false");
+});
+
+test("word chips open a lookup popover and rōmaji is on demand", async ({ page }) => {
+  await page.goto("/nihongo/");
+  await page.getByRole("button", { name: /Read a passage/ }).click();
+
+  await page.locator(".word-chip").first().click();
+  const pop = page.locator("#jp-pop");
+  await expect(pop).toBeVisible();
+  await expect(pop).toContainText(/[ぁ-ゖァ-ヺ]/);
+  await page.keyboard.press("Escape");
+  await expect(pop).toBeHidden();
+
+  await page.getByRole("button", { name: "Show rōmaji" }).click();
+  await expect(page.locator(".reader-romaji").first()).toBeVisible();
+  await expect(page.locator(".reader-romaji").first()).toHaveText(/[a-z]/);
+});
+
+test("sentence builder can reveal the rōmaji", async ({ page }) => {
+  await page.goto("/nihongo/");
+  await page.locator('.mode[data-start="phrases"]').click();
+
+  const romaji = page.getByTestId("order-romaji");
+  await expect(romaji).toBeHidden();
+  await page.getByRole("button", { name: "Show rōmaji" }).click();
+  await expect(romaji).toBeVisible();
+  await expect(romaji).toHaveText(/[a-z]/);
 });

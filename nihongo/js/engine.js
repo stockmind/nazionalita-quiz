@@ -402,6 +402,33 @@ export function deckItems(deck, vocab = VOCAB, kana = KANA, phrases = PHRASES, v
   return vocab.filter((v) => v.domain === deck);
 }
 
+// ---------------------------------------------------------------- lookup
+const KANA_BY_ID = Object.fromEntries(KANA.map((item) => [item.id, item]));
+const VOCAB_BY_ID = Object.fromEntries(VOCAB.map((item) => [item.id, item]));
+
+/**
+ * Resolves a popover key: "v:<vocab id>", "k:<kana id>" or "c:<kanji>".
+ * A kanji lists the deck words that contain it, so the reading is always real
+ * usage rather than a dictionary reading pulled out of context.
+ */
+export function lookupJapanese(key, vocab = VOCAB, kana = KANA) {
+  const [kind, id] = [String(key).slice(0, 1), String(key).slice(2)];
+  if (kind === "v") {
+    const item = vocab === VOCAB ? VOCAB_BY_ID[id] : vocab.find((entry) => entry.id === id);
+    return item ? { type: "word", item, words: [] } : null;
+  }
+  if (kind === "k") {
+    const item = kana === KANA ? KANA_BY_ID[id] : kana.find((entry) => entry.id === id);
+    return item ? { type: "kana", item, words: [] } : null;
+  }
+  if (kind === "c") {
+    const char = String(key).slice(2);
+    const words = vocab.filter((entry) => entry.kanji?.includes(char)).slice(0, 6);
+    return words.length ? { type: "kanji", char, words } : null;
+  }
+  return null;
+}
+
 /** Deck words that appear in a passage, matched on the kana text. */
 export function passageWords(passage, vocab = VOCAB) {
   const text = normalizeKana(passage.sentences.map((sentence) => sentence.kana).join(""));

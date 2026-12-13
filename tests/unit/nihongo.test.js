@@ -13,6 +13,7 @@ import {
   deckItems,
   dueItems,
   passageWords,
+  lookupJapanese,
   makeQuestion,
   normalizeKana,
   toHiragana,
@@ -303,6 +304,36 @@ test("reader: each passage maps back to real deck words", () => {
   }
   const station = passageWords(PASSAGES.find((p) => p.id === "reader-2")).map((w) => w.kana);
   assert.ok(station.includes("えき"), "station passage should match えき");
+});
+
+test("lookup: words, kana and kanji resolve to real deck data", () => {
+  const sushi = VOCAB.find((word) => word.written === "寿司");
+  const word = lookupJapanese(`v:${sushi.id}`);
+  assert.equal(word.type, "word");
+  assert.equal(word.item.en, "sushi");
+  assert.equal(word.item.kana, "すし");
+
+  const kana = HIRAGANA.find((item) => item.glyph === "か");
+  const kanaInfo = lookupJapanese(`k:${kana.id}`);
+  assert.equal(kanaInfo.type, "kana");
+  assert.equal(kanaInfo.item.romaji, "ka");
+  assert.equal(kanaInfo.item.row, "ka ki ku ke ko");
+
+  const kanji = lookupJapanese("c:駅");
+  assert.equal(kanji.type, "kanji");
+  assert.ok(kanji.words.length > 0);
+  assert.ok(kanji.words.every((entry) => entry.kanji.includes("駅")));
+
+  assert.equal(lookupJapanese("v:nope"), null);
+  assert.equal(lookupJapanese("c:漢"), null);
+});
+
+test("reader: every sentence carries a pronunciation line", () => {
+  for (const passage of PASSAGES) {
+    for (const sentence of passage.sentences) {
+      assert.match(sentence.romaji, /^[a-z][a-z ,]*$/, `${passage.id}: ${sentence.romaji}`);
+    }
+  }
 });
 
 test("reader: passages only use kanji that the word deck teaches", () => {

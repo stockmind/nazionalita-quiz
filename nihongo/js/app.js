@@ -10,6 +10,7 @@ import {
   convertLiveRomaji,
   deckItems,
   dueItems,
+  lookupJapanese,
   passageWords,
   finalizeKana,
   levelInfo,
@@ -19,7 +20,7 @@ import {
 } from "./engine.js";
 import { createStore, ACHIEVEMENTS, masteredIds } from "./store.js";
 
-const APP_VERSION = "0.6.0";
+const APP_VERSION = "0.7.0";
 const store = createStore();
 let soundOn = store.getState().settings.sound;
 let session = null;
@@ -207,6 +208,23 @@ function deckProgress(items) {
   return { mastered, total: items.length, pct: Math.round((mastered / items.length) * 100) };
 }
 
+const TRIVIA = [
+  "Hiragana grew out of cursive kanji; katakana was shorthand used by monks.",
+  "を is only used as a particle today: it marks the object of a verb.",
+  "Katakana is for loanwords, sound effects and emphasis, not just foreign names.",
+  "Japanese is written without spaces: kana and kanji mark where words end.",
+  "Most kanji have two readings: on'yomi from Chinese and kun'yomi from Japanese.",
+  "ん is the only kana without a vowel sound.",
+  "A small っ doubles the next consonant: がっこう is gakkou.",
+  "The verb comes last in a Japanese sentence.",
+  "は is read “wa” when it marks the topic of the sentence.",
+  "Kanji are built from parts, and the left part often hints at the meaning.",
+  "Learning words beats learning isolated kanji: a kanji in a word has one clear reading.",
+  "The long vowel mark ー is only used with katakana.",
+];
+
+const randomTrivia = () => TRIVIA[Math.floor(Math.random() * TRIVIA.length)];
+
 // ------------------------------------------------------------------- home
 function renderHome() {
   const state = store.getState();
@@ -305,6 +323,11 @@ function renderHome() {
       <div class="btn-row two" style="margin-top:10px">
         <button class="btn btn-ghost" type="button" data-nav="glossary">📚 Word list</button>
       </div>
+    </section>
+
+    <section class="card panel trivia" aria-label="Did you know?">
+      <div class="panel-head"><h2>Did you know?</h2><span>日本語</span></div>
+      <p class="lead">${escapeHtml(randomTrivia())}</p>
     </section>
 
     <p class="footnote">Progress stays in this browser · ${accuracy}% correct so far</p>
@@ -482,7 +505,11 @@ function orderMarkup(q) {
     <div class="chunk-grid" id="chunks">
       ${q.options.map((token, index) => `<button class="chunk jp" type="button" data-chunk="${index}">${escapeHtml(token)}</button>`).join("")}
     </div>
-    <button class="btn btn-primary" type="button" data-action="check-order" disabled>Check</button>
+      <div class="build-tools">
+        <button class="btn btn-ghost btn-sm" type="button" data-action="order-romaji" aria-pressed="false">Show rōmaji</button>
+      </div>
+      <p class="build-romaji" data-testid="order-romaji" hidden>${escapeHtml(q.item.romaji)}</p>
+      <button class="btn btn-primary" type="button" data-action="check-order" disabled>Check</button>
   </div>`;
 }
 
@@ -755,7 +782,7 @@ async function renderWriting() {
             <canvas id="trace-canvas" width="320" height="320" aria-label="Draw ${escapeHtml(item.glyph)}"></canvas>
           </div>
           <div class="trace-side">
-            <p class="trace-target jp" data-testid="trace-glyph">${escapeHtml(item.glyph)}</p>
+            <button class="trace-target jp" type="button" data-testid="trace-glyph" data-lookup="${item.script === "kanji" ? `c:${escapeHtml(item.glyph)}` : `k:${escapeHtml(item.id)}`}" title="Tap for details">${escapeHtml(item.glyph)}</button>
             <p class="trace-romaji">${item.script === "kanji"
               ? `${escapeHtml(item.kana)} · ${escapeHtml(item.romaji)} · ${escapeHtml(item.en)}`
               : `${escapeHtml(item.romaji)} · row ${escapeHtml(item.row)}`}</p>
@@ -928,6 +955,53 @@ function scoreTrace(canvas, glyph, strokes) {
   };
 }
 
+// --------------------------------------------------------------- popovers
+function popoverMarkup(info) {
+  if (info.type === "kana") {
+    const kana = info.item;
+    return `<div class="jp-pop-head">
+      <span class="jp jp-pop-glyph">${escapeHtml(kana.glyph)}</span>
+      <div class="jp-pop-copy"><b>${escapeHtml(kana.romaji)}</b><span>${escapeHtml(kana.script)} · row ${escapeHtml(kana.row)}</span></div>
+      ${speakButton(kana.glyph)}
+    </div>`;
+  }
+  if (info.type === "word") {
+    const word = info.item;
+    return `<div class="jp-pop-head">
+      <span class="jp jp-pop-glyph">${escapeHtml(word.written)}</span>
+      <div class="jp-pop-copy"><b>${escapeHtml(word.en)}</b><span class="jp">${escapeHtml(word.kana)}</span> · ${escapeHtml(word.romaji)}</div>
+      ${speakButton(word.kana)}
+    </div>
+    ${word.tip ? `<p class="jp-pop-tip">💡 ${escapeHtml(word.tip)}</p>` : ""}`;
+  }
+  return `<div class="jp-pop-head">
+      <span class="jp jp-pop-glyph">${escapeHtml(info.char)}</span>
+      <div class="jp-pop-copy"><b>kanji</b><span>words in your deck that use it</span></div>
+    </div>
+    <ul class="jp-pop-words">
+      ${info.words.map((word) => `<li><span class="jp">${escapeHtml(word.written)}</span> <span class="jp">${escapeHtml(word.kana)}</span> · ${escapeHtml(word.romaji)} — ${escapeHtml(word.en)} ${speakButton(word.kana)}</li>`).join("")}
+    </ul>`;
+}
+
+function showJpPopover(anchor, key) {
+  const pop = $("#jp-pop");
+  const info = lookupJapanese(key);
+  if (!pop || !info) return;
+  pop.innerHTML = `${popoverMarkup(info)}<button class="jp-pop-close" type="button" data-action="close-pop" aria-label="Close">✕</button>`;
+  pop.hidden = false;
+  const rect = anchor.getBoundingClientRect();
+  const width = Math.min(320, window.innerWidth - 16);
+  const left = Math.min(Math.max(8, rect.left), window.innerWidth - width - 8);
+  pop.style.width = `${width}px`;
+  pop.style.left = `${left}px`;
+  pop.style.top = `${Math.min(window.innerHeight - 120, rect.bottom + 8)}px`;
+}
+
+function hideJpPopover() {
+  const pop = $("#jp-pop");
+  if (pop) pop.hidden = true;
+}
+
 // ------------------------------------------------------------------ reader
 let readerIndex = 0;
 
@@ -960,9 +1034,12 @@ function renderReader(index = readerIndex) {
   const known = entry.known;
   screens.reader.innerHTML = `
     <div class="reader-wrap">
-      <button class="btn btn-ghost btn-sm reader-filter" type="button" data-action="toggle-reader-known" aria-pressed="${knownOnly}">
-        ${knownOnly ? "✓ " : ""}Only passages I can mostly read (60%+)
-      </button>
+      <div class="reader-tools">
+        <button class="btn btn-ghost btn-sm reader-filter" type="button" data-action="toggle-reader-known" aria-pressed="${knownOnly}">
+          ${knownOnly ? "✓ " : ""}Only passages I can mostly read (60%+)
+        </button>
+        <button class="btn btn-ghost btn-sm" type="button" data-action="toggle-romaji" aria-pressed="false">Show rōmaji</button>
+      </div>
       <div class="segmented reader-tabs" role="group" aria-label="Passages">
         ${visible.map(({ passage: p }) => `<button type="button" class="${PASSAGES.indexOf(p) === readerIndex ? "is-on" : ""}" data-passage="${PASSAGES.indexOf(p)}">${escapeHtml(p.title)}${state.reader[p.id] ? " ✓" : ""}</button>`).join("")}
       </div>
@@ -976,15 +1053,22 @@ function renderReader(index = readerIndex) {
           ${known === words.length && words.length ? "This passage is fully within your deck." : "Tap a line for the meaning of the rest."}
         </p>
         <ul class="reader-lines">
-          ${passage.sentences.map((sentence, i) => `
+          ${passage.sentences.map((sentence, i) => {
+            const sentenceWords = passageWords({ sentences: [sentence] }).slice(0, 6);
+            return `
             <li>
               <button class="reader-line" type="button" data-line="${i}" aria-expanded="false">
                 <span class="reader-jp jp" data-testid="reader-jp">${escapeHtml(sentence.jp)}</span>
                 <span class="reader-kana jp">${escapeHtml(sentence.kana)}</span>
+                <span class="reader-romaji">${escapeHtml(sentence.romaji ?? "")}</span>
               </button>
+              ${sentenceWords.length ? `<div class="word-chips">
+                ${sentenceWords.map((word) => `<button class="word-chip jp" type="button" data-lookup="v:${escapeHtml(word.id)}" title="Tap for the meaning">${escapeHtml(word.written)}</button>`).join("")}
+              </div>` : ""}
               <p class="reader-en" hidden>${escapeHtml(sentence.en)}</p>
               ${speakButton(sentence.kana, "Listen to the sentence")}
-            </li>`).join("")}
+            </li>`;
+          }).join("")}
         </ul>
         <p class="lead">Tap a line for the meaning. Read it aloud with the speaker, then move on.</p>
         <button class="btn btn-primary" type="button" data-action="reader-done">
@@ -1016,7 +1100,7 @@ function renderGlossary(query = "") {
           ${rows.map((item) => {
             const box = state.mastery[item.id]?.box ?? 0;
             return `<li class="glossary-row" data-search="${escapeHtml([item.written, item.kana, item.romaji, item.en].join(" ").toLowerCase())}">
-              <span class="glossary-jp jp">${escapeHtml(item.written)}</span>
+              <button class="glossary-jp jp" type="button" data-lookup="v:${escapeHtml(item.id)}" title="Tap for details">${escapeHtml(item.written)}</button>
               <span class="glossary-copy">
                 <b>${escapeHtml(item.en)}</b>
                 <span class="jp">${escapeHtml(item.kana)}</span> · ${escapeHtml(item.romaji)}
@@ -1164,6 +1248,16 @@ document.addEventListener("click", (event) => {
     return;
   }
 
+  const lookup = event.target.closest("[data-lookup]");
+  if (lookup) {
+    event.preventDefault();
+    showJpPopover(lookup, lookup.dataset.lookup);
+    return;
+  }
+
+  if (event.target.closest("#jp-pop")) return;
+  hideJpPopover();
+
   const chunk = event.target.closest("[data-chunk]");
   if (chunk && session) {
     session.chosen.push(Number(chunk.dataset.chunk));
@@ -1310,6 +1404,27 @@ document.addEventListener("click", (event) => {
     return;
   }
 
+  if (action === "close-pop") {
+    hideJpPopover();
+    return;
+  }
+
+  if (action === "toggle-romaji") {
+    const wrap = screens.reader.querySelector(".reader-wrap");
+    const on = !wrap.classList.contains("show-romaji");
+    wrap.classList.toggle("show-romaji", on);
+    event.target.closest("[data-action]").setAttribute("aria-pressed", String(on));
+    return;
+  }
+
+  if (action === "order-romaji") {
+    const node = $("#phrase-build [data-testid=order-romaji]");
+    if (!node) return;
+    node.hidden = !node.hidden;
+    event.target.closest("[data-action]").setAttribute("aria-pressed", String(!node.hidden));
+    return;
+  }
+
   if (action === "toggle-reader-known") {
     store.setReaderKnownOnly(!store.getState().settings.readerKnownOnly);
     renderReader(0);
@@ -1392,6 +1507,10 @@ document.addEventListener("submit", (event) => {
   if (event.target.id !== "answer-form") return;
   event.preventDefault();
   checkCurrentAnswer($("#answer-input")?.value ?? "");
+});
+
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape") hideJpPopover();
 });
 
 renderHome();

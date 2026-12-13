@@ -114,6 +114,13 @@ Typing does not need a Japanese keyboard:
 - **Word list**: every word, searchable in English, romaji or kana, filterable by
   topic, with the mastery box and pronunciation. A dictionary for when a lesson
   leaves you with a question.
+- **Lookup popovers**: tap any kana glyph, word or kanji (reader word chips,
+  writing pad, glossary) to get its reading, romaji, meaning, a tip and audio.
+  A kanji shows the deck words that contain it, so the reading is real usage.
+- **Rōmaji on demand**: a toggle in the reader and in the sentence builder. It
+  stays hidden by default so the kana does the work, and is there when a sentence
+  is still too dense.
+- **Trivia**: a short “did you know?” about writing and kana on the home screen.
 - **Progress**: per-deck bars, badges, sound toggle, reset.
 
 ## Files
@@ -126,7 +133,7 @@ Typing does not need a Japanese keyboard:
 | `js/vocab.js` | Word deck: `[domain, kana, romaji, English, kanji, tip]` |
 | `js/phrases.js` | Sentence deck: chunks whose join is the sentence |
 | `js/verbs.js` | Verb table: dictionary, ます, ません, て, た, group |
-| `js/reader.js` | Graded passages; their kanji must exist in the word deck |
+| `js/reader.js` | Graded passages with kana, romaji and English; kanji must exist in the word deck |
 | `data/kanji-strokes.json` | KanjiVG stroke paths, licensed CC BY-SA 3.0 |
 | `tools/build-kanji-strokes.mjs` | Rebuilds that JSON from KanjiVG |
 | `js/engine.js` | Pure: normalisation, question generation, weighted selection, XP |
