@@ -98,6 +98,16 @@ Typing does not need a Japanese keyboard:
 - XP: 10 per correct answer + up to 5 streak bonus, +20 perfect session, +10 for
   finishing. Levels every few hundred XP.
 
+## Install and offline
+
+The app is a PWA, and it is deliberately dependency-free:
+
+- **Install**: open `https://quixin.netlify.app/nihongo/` on the phone. Android/Chrome shows “Install app” (or *⋮ → Add to Home screen*); iPhone/Safari uses *Share → Add to Home Screen*. It opens standalone, with the あ icon.
+- **Offline**: `sw.js` precaches the shell, every JS module, the stylesheets, the icons and `data/kanji-strokes.json`, so lessons, kana, sentences, verbs, the word list and the writing pad work with no connection. Progress lives in `localStorage`, so it survives too.
+- **Fonts**: the app tries Noto Sans JP from Google Fonts; offline it falls back to the system Japanese font. Nothing breaks.
+- **Speech**: synthesis uses the phone's voices, so it keeps working offline as long as the language pack is installed.
+- **Updates**: the service worker is cache-first for assets and network-first for navigation, with a `VERSION` constant in `sw.js`. Bump it whenever the precache list changes; old caches are deleted on activate.
+
 ## Screens
 
 - **Home**: kana decks, the nine word domains with per-deck progress, writing pad,
@@ -172,7 +182,8 @@ open `http://127.0.0.1:4173/nihongo/`.
   not generated) but no recorded audio.
 - Kanji are still taught through words: there is no kanji-only deck, no radicals
   and no reading-theory drill (on'yomi vs kun'yomi).
-- Only Chromium is tested (desktop + Pixel 5 emulation).
+- Only Chromium is tested (desktop + Pixel 5 emulation), including an offline reload through the service worker.
+- Offline install is covered on Chromium; iOS Safari installs fine but is not part of the automated suite.
 - Next, in value order: more graded passages (the reader has 8); an N4 deck (300
   kanji, ~1,500 words) grown from the same data rules; listening exercises built
   on the sentence deck; kanji readings grouped by word family.

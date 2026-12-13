@@ -354,3 +354,8 @@
 
 /* Trivia */
 .trivia { margin-top: 22px; }
+
+/* Installed app: respect the notch and keep a safe bottom edge */
+@media (display-mode: standalone) {
+  .app { padding-bottom: env(safe-area-inset-bottom); }
+}

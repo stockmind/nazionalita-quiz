@@ -20,7 +20,7 @@ import {
 } from "./engine.js";
 import { createStore, ACHIEVEMENTS, masteredIds } from "./store.js";
 
-const APP_VERSION = "0.7.0";
+const APP_VERSION = "0.8.0";
 const store = createStore();
 let soundOn = store.getState().settings.sound;
 let session = null;
@@ -1512,6 +1512,15 @@ document.addEventListener("submit", (event) => {
 document.addEventListener("keydown", (event) => {
   if (event.key === "Escape") hideJpPopover();
 });
+
+// Installable + offline: the service worker precaches the app and its data.
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./sw.js", { scope: "./" }).catch(() => {
+      // Offline support is a bonus; the app still runs online without it.
+    });
+  });
+}
 
 renderHome();
 $("#app-version").textContent = `v${APP_VERSION}`;

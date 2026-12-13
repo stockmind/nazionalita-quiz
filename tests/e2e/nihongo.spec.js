@@ -217,3 +217,20 @@ test("sentence builder can reveal the rōmaji", async ({ page }) => {
   await expect(romaji).toBeVisible();
   await expect(romaji).toHaveText(/[a-z]/);
 });
+
+test("is installable and keeps working offline", async ({ page, context }) => {
+  await page.goto("/nihongo/");
+  await expect(page.locator('link[rel="manifest"]')).toHaveAttribute("href", /manifest\.webmanifest/);
+  await expect(page.locator('link[rel="apple-touch-icon"]')).toHaveCount(1);
+
+  const active = await page.evaluate(() => navigator.serviceWorker.ready.then((registration) => Boolean(registration.active)));
+  expect(active).toBe(true);
+
+  await page.reload();
+  await context.setOffline(true);
+  await page.reload();
+
+  await expect(page.getByRole("heading", { level: 1 })).toContainText("Read kana");
+  await expect(page.locator('.mode[data-start="hiragana"]')).toBeVisible();
+  await context.setOffline(false);
+});
